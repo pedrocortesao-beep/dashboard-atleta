@@ -38,7 +38,8 @@ def pick(payload, fields, days):
         if not d: continue
         for column, names in fields.items():
             for n in names:
-                found = next((x[n] for x in walk(o) if isinstance(x.get(n), (int, float, str))), None)
+                values = (x[n].get("value") if isinstance(x.get(n), dict) else x.get(n) for x in walk(o))
+                found = next((v for v in values if isinstance(v, (int, float, str))), None)
                 if found is not None:
                     days.setdefault(d[:10], {})[column] = found
                     break
@@ -74,8 +75,8 @@ def windows(start, end, size=28):
 METRICS = {
     "hrv": ("get_daily_hrv_summaries", {"hrv": ["lastNightAvg"], "hrv_week": ["weeklyAvg"], "hrv_status": ["status"]}),
     "vo2": ("get_daily_vo2_max", {"vo2": ["vo2MaxPreciseValue", "vo2MaxValue"]}),
-    "resumo": ("get_daily_summaries", {"rhr": ["restingHeartRate"]}),
-    "sono": ("get_daily_sleep_summaries", {"sleep_s": ["sleepTimeSeconds"], "sleep_score": ["sleepScore", "overallScore"],
+    "resumo": ("get_daily_summaries", {"rhr": ["restingHeartRate", "restingValue"]}),
+    "sono": ("get_daily_sleep_summaries", {"sleep_s": ["sleepTimeSeconds"], "sleep_score": ["sleepScore", "overallScore", "overall"],
                                          "deep_s": ["deepSleepSeconds"], "rem_s": ["remSleepSeconds"], "light_s": ["lightSleepSeconds"]}),
     "stress": ("get_daily_stress", {"stress": ["overallStressLevel", "avgStressLevel"]}),
 }
