@@ -5,14 +5,14 @@ on:
   workflow_dispatch:
     inputs:
       days:
-        description: "Dias de histórico"
-        default: "180"
+        description: "Dias de histórico (vazio: 180 na primeira vez, depois 14)"
+        default: ""
 permissions:
   contents: read
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,8 +21,6 @@ jobs:
       - run: pip install -r sync/requirements.txt
       - run: python sync/sync.py
         env:
-          GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          SYNC_USER_ID: ${{ secrets.SYNC_USER_ID }}
-          DAYS: ${{ inputs.days || '14' }}
+          DAYS: ${{ inputs.days }}

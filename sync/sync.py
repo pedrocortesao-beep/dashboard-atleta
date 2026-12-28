@@ -1,7 +1,7 @@
 """Dashboard do Atleta: copia os teus dados do Garmin (Personal API, só leitura) para o Supabase.
 Os registos do GitHub mostram apenas contagens, nunca os dados."""
 import os, sys, tempfile
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 import requests
 from garmin_personal_api import GarminPersonalApiClient, PersonalApiAuthenticator
 
@@ -16,7 +16,8 @@ def sport(key):
 def activity(a):
     key = (a.get("activityType") or {}).get("typeKey", "")
     mins = lambda v: round(v / 60, 2) if v else None
-    return {"id": str(a["activityId"]), "date": a["startTimeLocal"][:10], "sport": sport(key),
+    zones = [round(a.get(f"hrTimeInZone_{i}") or 0) for i in range(1, 6)]
+    return {"zones": zones if any(zones) else None, "id": str(a["activityId"]), "date": a["startTimeLocal"][:10], "sport": sport(key),
             "name": a.get("activityName"), "minutes": mins(a.get("duration")) or 0,
             "moving": mins(a.get("movingDuration")) if sport(key) == "swim" else None,
             "km": round((a.get("distance") or 0) / 1000, 3),
@@ -42,6 +43,17 @@ def pick(payload, fields, days):
                     days.setdefault(d[:10], {})[column] = found
                     break
 
+def battery(payload, days):
+    """Máximo e mínimo diários do Body Battery."""
+    for o in walk(payload):
+        d, values = o.get("calendarDate") or o.get("date"), o.get("bodyBatteryValuesArray")
+        if not d or not values: continue
+        levels = []
+        for row in values:           # [hora, ..., nível, ...]: o nível é o primeiro número entre 0 e 100
+            level = next((x for x in row[1:] if isinstance(x, (int, float)) and 0 <= x <= 100), None)
+            if level is not None: levels.append(level)
+        if levels: days.setdefault(d[:10], {}).update(bb_high=max(levels), bb_low=min(levels))
+
 def windows(start, end, size=28):
     while start <= end:
         stop = min(start + timedelta(days=size - 1), end)
@@ -52,19 +64,24 @@ METRICS = {
     "hrv": ("get_daily_hrv_summaries", {"hrv": ["lastNightAvg"], "hrv_week": ["weeklyAvg"], "hrv_status": ["status"]}),
     "vo2": ("get_daily_vo2_max", {"vo2": ["vo2MaxPreciseValue", "vo2MaxValue"]}),
     "resumo": ("get_daily_summaries", {"rhr": ["restingHeartRate"]}),
-    "sono": ("get_daily_sleep_summaries", {"sleep_s": ["sleepTimeSeconds"], "sleep_score": ["sleepScore", "overallScore"]}),
+    "sono": ("get_daily_sleep_summaries", {"sleep_s": ["sleepTimeSeconds"], "sleep_score": ["sleepScore", "overallScore"],
+                                         "deep_s": ["deepSleepSeconds"], "rem_s": ["remSleepSeconds"], "light_s": ["lightSleepSeconds"]}),
+    "stress": ("get_daily_stress", {"stress": ["overallStressLevel", "avgStressLevel"]}),
 }
+
+def supabase(method, path, extra=None, **kw):
+    key = os.environ["SUPABASE_SERVICE_KEY"]
+    headers = {"apikey": key, **(extra or {})}
+    if key.startswith("eyJ"): headers["Authorization"] = f"Bearer {key}"
+    r = requests.request(method, f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/{path}", headers=headers, timeout=60, **kw)
+    if not r.ok: raise RuntimeError(f"Supabase HTTP {r.status_code} em {path}")
+    return r
 
 def upsert(table, rows, conflict):
     groups = {}                      # o PostgREST exige as mesmas colunas em cada pedido
     for r in rows: groups.setdefault(tuple(sorted(r)), []).append(r)
-    key = os.environ["SUPABASE_SERVICE_KEY"]
-    headers = {"apikey": key, "Prefer": "resolution=merge-duplicates,return=minimal"}
-    if key.startswith("eyJ"): headers["Authorization"] = f"Bearer {key}"
     for group in groups.values():
-        r = requests.post(f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/{table}", params={"on_conflict": conflict},
-                          headers=headers, json=group, timeout=60)
-        if not r.ok: sys.exit(f"Supabase recusou '{table}': HTTP {r.status_code}")
+        supabase("POST", table, {"Prefer": "resolution=merge-duplicates,return=minimal"}, params={"on_conflict": conflict}, json=group)
 
 def collect(client, start, end, user):
     acts, page = [], 0
@@ -80,25 +97,51 @@ def collect(client, start, end, user):
                 pick(getattr(client, method)(a, b), fields, days)
         except Exception as e:       # uma métrica em falta não trava o resto
             print(f"Aviso: {label} indisponível ({type(e).__name__}, {getattr(e, 'status_code', '-')})")
+    try:
+        for a, b in windows(start, end):
+            battery(client.get_daily_body_battery(a, b), days)
+    except Exception as e:
+        print(f"Aviso: body battery indisponível ({type(e).__name__}, {getattr(e, 'status_code', '-')})")
     rows = []
     for d, v in days.items():
-        if "sleep_s" in v: v["sleep_h"] = round(float(v.pop("sleep_s")) / 3600, 2)
-        for k in ("rhr", "sleep_score"):
+        for k in ("sleep", "deep", "rem", "light"):
+            if f"{k}_s" in v: v[f"{k}_h"] = round(float(v.pop(f"{k}_s")) / 3600, 2)
+        if v.get("stress", 0) and float(v["stress"]) < 0: del v["stress"]
+        for k in ("rhr", "sleep_score", "stress", "bb_high", "bb_low"):
             if k in v: v[k] = round(float(v[k]))
         rows.append({"user_id": user, "date": d, **v})
     return acts, rows
 
-def main():
-    end = date.today()
-    start = end - timedelta(days=int(os.environ.get("DAYS") or 14))
+def sync_user(user, api_key, start, end):
     with tempfile.TemporaryDirectory() as tmp:
         with PersonalApiAuthenticator(bearer_token_cache_file=f"{tmp}/token.json") as auth:
-            token = auth.obtain_token(os.environ["GARMIN_PERSONAL_API_KEY"]).access_token
+            token = auth.obtain_token(api_key).access_token
     with GarminPersonalApiClient(token) as client:
-        acts, rows = collect(client, start, end, os.environ["SYNC_USER_ID"])
+        acts, rows = collect(client, start, end, user)
     upsert("activities", acts, "user_id,id")
     upsert("daily", rows, "user_id,date")
-    print(f"Sincronizado: {len(acts)} atividades, {len(rows)} dias.")
+    return len(acts), len(rows)
+
+def main():
+    end = date.today()
+    accounts = supabase("GET", "garmin_keys", params={"select": "user_id,api_key,last_sync"}).json()
+    failed = 0
+    for n, account in enumerate(accounts, 1):
+        user = account["user_id"]
+        # a primeira sincronização de cada conta traz 6 meses; as seguintes, 14 dias
+        days = int(os.environ.get("DAYS") or (14 if account.get("last_sync") else 180))
+        try:
+            a, d = sync_user(user, account["api_key"], end - timedelta(days=days), end)
+            status = {"last_sync": datetime.now(timezone.utc).isoformat(), "last_error": None}
+            print(f"Conta {n}: {a} atividades, {d} dias.")
+        except Exception as e:      # a falha de uma conta não trava as outras
+            failed += 1
+            code = getattr(e, "status_code", None)
+            status = {"last_error": f"{type(e).__name__}" + (f" (HTTP {code})" if code else "")}
+            print(f"Conta {n}: falhou, {status['last_error']}")
+        supabase("PATCH", "garmin_keys", params={"user_id": f"eq.{user}"}, json=status)
+    print(f"Contas: {len(accounts)}, com falhas: {failed}.")
+    if accounts and failed == len(accounts): sys.exit(1)
 
 if __name__ == "__main__":
     main()

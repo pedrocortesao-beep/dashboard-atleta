@@ -7,7 +7,6 @@ Precisas de um computador para a instalação.
 1. Cria um projeto em supabase.com (plano gratuito, região na Europa).
 2. SQL Editor: cola o conteúdo de `supabase/schema.sql` e carrega em Run.
 3. Authentication → Users → Add user: o teu email e uma palavra-passe (confirmado).
-   Copia o **User UID**.
 4. Nas definições de Authentication, **desliga o registo de novos utilizadores** (sign ups).
 5. Em Project Settings → API Keys, copia o URL do projeto, a chave pública (publishable ou anon)
    e a chave secreta (secret ou service_role).
@@ -22,6 +21,7 @@ As fotos são enviadas à Google para leitura. Não envies imagens com dados de 
 
 ## 2. Chave do Garmin
 connect.garmin.com → Definições → Personal API Key → Create Key. Só aparece uma vez.
+Não vai para o GitHub: cola-se na própria página, depois de entrares.
 
 ## 3. GitHub
 1. Cria um repositório **público** chamado `dashboard-atleta` (o GitHub Pages gratuito exige-o).
@@ -34,12 +34,11 @@ connect.garmin.com → Definições → Personal API Key → Create Key. Só apa
 
 | Nome | Valor |
 |---|---|
-| GARMIN_PERSONAL_API_KEY | a chave do Garmin |
 | SUPABASE_URL | o URL do projeto |
 | SUPABASE_SERVICE_KEY | a chave **secreta** |
-| SYNC_USER_ID | o User UID |
 
-5. Actions → Sincronizar Garmin → Run workflow (180 dias na primeira vez).
+5. Depois de publicar a página (ponto 4), entra, guarda a tua chave em **Ligação ao Garmin**
+   e corre Actions → Sincronizar Garmin → Run workflow.
 
 ## 4. Publicar a página (GitHub Pages)
 1. Settings → Pages → Source: **GitHub Actions**.
@@ -50,8 +49,15 @@ connect.garmin.com → Definições → Personal API Key → Create Key. Só apa
 Nota: num repositório público, o GitHub suspende a sincronização automática após 60 dias
 sem alterações no código. Basta reativá-la em Actions.
 
+## Outros utilizadores
+- Cria cada conta em Authentication → Users (o registo livre continua desligado).
+- Cada pessoa entra e guarda a sua própria chave. Só vê os seus dados.
+- Como administrador, tens acesso técnico aos dados e às chaves de todos. São dados de saúde:
+  pede consentimento por escrito e informa o que guardas (RGPD).
+- A leitura de fotos usa a tua chave da Google, partilhada por todos.
+
 ## Manutenção
-- A chave do Garmin expira (máximo 1 ano): cria outra e atualiza o segredo.
+- A chave do Garmin expira (máximo 1 ano): cria outra e guarda-a na página.
 - O plano do treinador entra por foto ou à mão. Confirma sempre o que foi lido.
 - Os alertas são regras simples baseadas no teu limiar (atualiza o ritmo e a FC quando o Garmin mudar). Não substituem o treinador.
 - A chave secreta e a do Garmin nunca vão para ficheiros nem para conversas.

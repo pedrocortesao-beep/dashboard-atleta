@@ -2,10 +2,7 @@
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dashboard do Atleta</title>
 <style>
-:root{--bg:#f4f5f3;--card:#fcfcfb;--ink:#14181a;--mut:#5d6568;--line:#dfe2de;--swim:#2a78d6;--bike:#1baf7a;--run:#eda100;--acc:#14181a}
-@media (prefers-color-scheme:dark){:root{--bg:#111312;--card:#1a1a19;--ink:#f0f2f0;--mut:#a3aba7;--line:#2e312f;--swim:#3987e5;--bike:#199e70;--run:#c98500;--acc:#f0f2f0}}
-:root[data-theme=light]{--bg:#f4f5f3;--card:#fcfcfb;--ink:#14181a;--mut:#5d6568;--line:#dfe2de;--swim:#2a78d6;--bike:#1baf7a;--run:#eda100;--acc:#14181a}
-:root[data-theme=dark]{--bg:#111312;--card:#1a1a19;--ink:#f0f2f0;--mut:#a3aba7;--line:#2e312f;--swim:#3987e5;--bike:#199e70;--run:#c98500;--acc:#f0f2f0}
+:root{--bg:#0d1017;--card:#151a24;--ink:#eef1f6;--mut:#99a3b3;--line:#283040;--swim:#3987e5;--bike:#199e70;--run:#c98500;--acc:#eef1f6;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
 main{max-width:860px;margin:auto;padding:16px}h1{font-size:24px;margin:8px 0}h2{font-size:16px;margin:0 0 8px}
 section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
@@ -19,11 +16,17 @@ input,select{width:100%}label{font-size:13px;color:var(--mut);display:block}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:4px;text-align:right}td:first-child,th:first-child{text-align:left}
 .key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
 svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px}summary{cursor:pointer}a{color:var(--swim)}
+.kpis{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));margin:10px 0}.kpi{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.weeks{display:grid;gap:6px;grid-template-columns:repeat(4,1fr);margin-top:8px}.weeks .kpi{padding:6px 2px}.mini{display:flex;gap:3px;justify-content:center;align-items:flex-end;height:32px}.mini i{width:7px;border-radius:2px}
+.hero{background:linear-gradient(135deg,#2a1b0c,var(--card) 70%);border-color:#5a3814}.huge{font-size:38px;font-weight:800;color:#ff8a2a;line-height:1.1}
+.bar{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:#f59e0b;border-radius:4px}
+.hrow{display:grid;grid-template-columns:72px 1fr 108px;gap:8px;align-items:center;font-size:13px}.hrow span:last-child{text-align:right}
 </style></head><body><main>
 <h1>Dashboard do Atleta</h1>
 <div class="mut" id="status">A carregar…</div>
 <section id="login" hidden><h2>Entrar</h2><form id="lf"><label>Email<input type="email" id="em" autocomplete="username" required></label><label>Palavra-passe<input type="password" id="pw" autocomplete="current-password" required></label><p><button>Entrar</button></p></form></section>
 <div id="app" hidden>
+<div id="xTop"></div><div id="xMore"></div>
 <section><h2>Evolução</h2><div id="verdict" class="big"></div><div class="mut">Últimos 28 dias face aos 28 anteriores.</div><div class="grid" id="tiles" style="margin-top:10px"></div></section>
 <section id="rec" hidden><h2>Recuperação e forma</h2><div id="recb"></div></section>
 <section><h2>Último treino: foi o ajustado?</h2><div id="last"></div></section>
@@ -37,6 +40,9 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px
 <section><h2>Provas 2027</h2><div class="mut">Calendário Nacional da <a href="https://www.federacao-triatlo.pt/ftp2015/competicoes/calendario/calendario-2027/calendario-nacional-2027/" target="_blank" rel="noopener">Federação de Triatlo de Portugal</a>, copiado a 27/12/2026. Não se atualiza sozinho.</div><div id="races"></div>
 <details><summary>Adicionar outra prova</summary><div class="grid"><label>Nome<input id="rn"></label><label>Data<input type="date" id="rd"></label></div><p><button id="radd">Adicionar prova</button></p></details></section>
 <section><h2>Plano do treinador</h2><label>Ler foto ou captura do plano<input type="file" id="photo" accept="image/*" multiple></label><div id="read"></div><div class="grid"><label>Data<input type="date" id="pd"></label><label>Modalidade<select id="ps"><option value="swim">Natação</option><option value="bike">Ciclismo</option><option value="run">Corrida</option><option value="strength">Força</option></select></label><label>Minutos<input type="number" id="pm"></label><label>Descrição<input id="pt"></label></div><p><button id="padd">Juntar ao plano</button></p></section>
+<section><h2>Ligação ao Garmin</h2><p class="mut" id="gst">A verificar…</p>
+<form id="gf"><label>A tua chave (Garmin Connect → Definições → Personal API Key)<input type="password" id="gk" autocomplete="off" required></label><p class="row"><button>Guardar chave</button><button type="button" id="gdel">Remover chave</button></p></form>
+<p class="mut">A chave só permite leitura e não volta a ser mostrada aqui. O administrador deste dashboard tem acesso técnico à base de dados.</p></section>
 <section><h2>O teu perfil</h2><div class="grid"><label>Idade<input type="number" id="age" value="40"></label><label>Ritmo no limiar (segundos por km)<input type="number" id="tpace" placeholder="293 = 4:53"></label><label>FC no limiar, corrida<input type="number" id="lthr"></label><label>FC máxima (se a souberes)<input type="number" id="hrmax" placeholder="estimada"></label></div>
 <p class="mut" id="zones"></p><p class="mut">As avaliações são regras simples de treino, não substituem um treinador nem um exame médico-desportivo.</p><p><button id="out">Sair</button></p></section></div>
 </main>
@@ -60,14 +66,14 @@ const fail=()=>{$("status").textContent="Não foi possível ler ou guardar. Veri
 async function all(t,from){let out=[];for(let i=0;;i+=1000){let q=sb.from(t).select("*").order("date").range(i,i+999);if(from)q=q.gte("date",from);const d=ok(await q);out=out.concat(d);if(d.length<1000)return out}}
 async function load_(){const from=iso(new Date(Date.now()-200*DAY));
  const [a,d,p,r,s]=await Promise.all([all("activities",from),all("daily",from),all("plan",from),all("races"),sb.from("settings").select("*").then(ok)]);
- acts=a.map(x=>({id:x.id,date:x.date,sport:x.sport,min:+x.minutes,mov:+x.moving||0,km:+x.km||0,hr:x.hr||0,indoor:x.indoor}));
+ acts=a.map(x=>({id:x.id,date:x.date,sport:x.sport,min:+x.minutes,mov:+x.moving||0,km:+x.km||0,hr:x.hr||0,indoor:x.indoor,zones:x.zones}));
  daily=d;plan=p.map(x=>({...x,min:+x.minutes,km:+x.km||0}));
  const base=new Set(BASE.map(x=>x[0]));extra=r.filter(x=>!base.has(x.id)).map(x=>[x.id,x.date,x.name,x.info||""]);
  choices=Object.fromEntries(r.filter(x=>x.choice).map(x=>[x.id,x.choice]));
  if(s[0])profile={age:s[0].age,hrmax:s[0].hrmax||"",lthr:s[0].lthr||"",tpace:s[0].tpace||""};
  $("age").value=profile.age;$("hrmax").value=profile.hrmax;$("lthr").value=profile.lthr||"";$("tpace").value=profile.tpace||"";
  const last=acts.length?acts[acts.length-1].date:"–";$("status").textContent="Último treino sincronizado: "+last;ready=true;render()}
-async function session(s){uid=s&&s.user.id;$("login").hidden=!!uid;$("app").hidden=!uid;if(!uid){$("status").textContent="Inicia sessão para veres os teus dados.";return}try{await load_()}catch(e){fail()}}
+async function session(s){uid=s&&s.user.id;$("login").hidden=!!uid;$("app").hidden=!uid;if(!uid){$("status").textContent="Inicia sessão para veres os teus dados.";return}garmin();try{await load_()}catch(e){fail()}}
 function saveState(){sb.from("settings").upsert({user_id:uid,age:+profile.age||40,hrmax:+profile.hrmax||null,lthr:+profile.lthr||null,tpace:+profile.tpace||null}).then(ok).catch(fail)}
 function saveRace(r){sb.from("races").upsert({user_id:uid,id:r[0],date:r[1],name:r[2],info:r[3],choice:choices[r[0]]||null},{onConflict:"user_id,id"}).then(ok).catch(fail)}
 $("lf").onsubmit=async e=>{e.preventDefault();const {data,error}=await sb.auth.signInWithPassword({email:$("em").value,password:$("pw").value});if(error){$("status").textContent="Email ou palavra-passe errados.";return}session(data.session)};
@@ -118,11 +124,13 @@ function raceList(){const b=$("races");b.textContent="";for(const r of races()){
  info.append(el("b",r[2]),el("div",day(r[1]).toLocaleDateString("pt-PT")+" · "+(n>=0?"faltam "+n+" dias":"já passou")+(r[3]?" · "+r[3]:""),"mut"));const bt=el("div",null,"row");
  for(const [k,l] of[["vou","Vou"],["talvez","Talvez"],["nao","Não vou"]]){const x=el("button",l,choices[r[0]]==k?"on":"");x.setAttribute("aria-pressed",choices[r[0]]==k);x.onclick=()=>{if(!ready)return;choices[r[0]]==k?delete choices[r[0]]:choices[r[0]]=k;saveRace(r);render()};bt.append(x)}
  row.append(info,bt);b.append(row)}}
-function render(){recov();coach();evolution();lastW();nextW();chart();raceList();const m=hrMax(),z=(a,b)=>Math.round(m*a)+"–"+Math.round(m*b);$("zones").textContent="FC máx. "+(profile.hrmax?"indicada":"estimada")+": "+m+" bpm";const L=+profile.lthr;if(L){const y=(a,b)=>Math.round(L*a)+"–"+Math.round(L*b);$("zones").textContent+=" · Corrida, limiar "+L+": Z1 abaixo de "+Math.round(L*.85)+" · Z2 "+y(.85,.89)+" · Z3 "+y(.9,.94)+" · Z4 "+y(.95,.99)+" · Z5 "+L+" ou mais"}}
+function render(){extras();recov();coach();evolution();lastW();nextW();chart();raceList();const m=hrMax(),z=(a,b)=>Math.round(m*a)+"–"+Math.round(m*b);$("zones").textContent="FC máx. "+(profile.hrmax?"indicada":"estimada")+": "+m+" bpm";const L=+profile.lthr;if(L){const y=(a,b)=>Math.round(L*a)+"–"+Math.round(L*b);$("zones").textContent+=" · Corrida, limiar "+L+": Z1 abaixo de "+Math.round(L*.85)+" · Z2 "+y(.85,.89)+" · Z3 "+y(.9,.94)+" · Z4 "+y(.95,.99)+" · Z5 "+L+" ou mais"}}
 for(const id of["age","hrmax","lthr","tpace"])$(id).onchange=e=>{if(!ready)return;profile[id]=e.target.value;saveState();render()};
 $("padd").onclick=async()=>{if(!ready)return;const x={user_id:uid,date:$("pd").value,sport:$("ps").value,minutes:+$("pm").value,title:$("pt").value};if(!x.date||!(x.minutes>0))return;try{const d=ok(await sb.from("plan").insert(x).select().single());plan.push({...d,min:+d.minutes});$("pm").value=$("pt").value="";render()}catch(e){fail()}};
 $("radd").onclick=()=>{if(!ready||!$("rn").value||!$("rd").value)return;const r=["u"+Date.now(),$("rd").value,$("rn").value,""];extra.push(r);saveRace(r);$("rn").value="";render()};
 </script>
 <script src="coach.js"></script>
+<script src="extras.js"></script>
+<script src="garmin.js"></script>
 <script>sb.auth.getSession().then(({data})=>session(data.session)).catch(fail);</script>
 </body></html>
