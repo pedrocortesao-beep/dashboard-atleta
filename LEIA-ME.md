@@ -69,3 +69,8 @@ sem alterações no código. Basta reativá-la em Actions.
 
 ## Se algo falhar
 Abre o registo em Actions e envia a linha de erro ao Claude (os registos não mostram dados teus).
+
+## Registo de novas contas
+O botão **Criar conta** só funciona com Authentication → Sign In / Providers → *Allow new users to sign up* ligado.
+Em Authentication → URL Configuration, põe em *Site URL* o endereço da página. Com o registo aberto, qualquer
+pessoa que encontre a página pode criar conta e gasta a tua quota da leitura de fotos.

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dashboard do Atleta</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#0d1017"><meta name="apple-mobile-web-app-title" content="Atleta">
 <style>
 :root{--bg:#0d1017;--card:#151a24;--ink:#eef1f6;--mut:#99a3b3;--line:#283040;--swim:#3987e5;--bike:#199e70;--run:#c98500;--acc:#eef1f6;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
@@ -129,6 +130,7 @@ $("radd").onclick=()=>{if(!ready||!$("rn").value||!$("rd").value)return;const r=
 </script>
 <script src="coach.js"></script>
 <script src="extras.js"></script>
+<script src="app.js"></script>
 <script src="analise.js"></script>
 <script src="garmin.js"></script>
 <script>sb.auth.getSession().then(({data})=>session(data.session)).catch(fail);</script>

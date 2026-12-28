@@ -130,12 +130,42 @@ def collect(client, start, end, user):
         rows.append({"user_id": user, "date": d, **v})
     return acts, rows
 
+def find(payload, *names):
+    for n in names:
+        for o in walk(payload):
+            if o.get(n) is not None and not isinstance(o[n], (dict, list)): return o[n]
+
+def athlete(client, user, end):
+    """Ficha do atleta; o que o Garmin não devolver fica como está."""
+    row = {"user_id": user, "updated_at": datetime.now(timezone.utc).isoformat()}
+    kg = lambda w: round(w / 1000 if w > 500 else w, 2)
+    try:
+        p = client.get_user_profile_settings()
+        name, birth = find(p, "fullName", "displayName"), find(p, "birthDate")
+        height, weight = find(p, "height"), find(p, "weight")
+        if name and " " in str(name): row["full_name"] = name
+        if birth: row["birth_date"] = str(birth)[:10]
+        if height and float(height) > 100: row["height_cm"] = round(float(height))
+        if weight: row["weight_kg"] = kg(float(weight))
+    except Exception as e: print(f"Aviso: perfil indisponível ({type(e).__name__})")
+    try:
+        found = [o for o in walk(client.get_weight_measurements(end - timedelta(days=90), end)) if o.get("weight") and o.get("calendarDate")]
+        if found: row["weight_kg"] = kg(float(max(found, key=lambda o: str(o["calendarDate"]))["weight"]))
+    except Exception as e: print(f"Aviso: peso indisponível ({type(e).__name__})")
+    try:
+        age = find(client.get_fitness_age(end), "fitnessAge")
+        if age: row["fitness_age"] = round(float(age), 1)
+    except Exception as e: print(f"Aviso: idade fitness indisponível ({type(e).__name__})")
+    try: upsert("athlete", [row], "user_id")
+    except Exception: print("Aviso: ficha não guardada (corre o schema.sql).")
+
 def sync_user(user, api_key, start, end):
     with tempfile.TemporaryDirectory() as tmp:
         with PersonalApiAuthenticator(bearer_token_cache_file=f"{tmp}/token.json") as auth:
             token = auth.obtain_token(api_key).access_token
     with GarminPersonalApiClient(token) as client:
         acts, rows = collect(client, start, end, user)
+        athlete(client, user, end)
     upsert("activities", acts, "user_id,id")
     upsert("daily", rows, "user_id,date")
     return len(acts), len(rows)

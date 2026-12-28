@@ -70,6 +70,28 @@ const METRICS: [string, (a: string, b: string) => string, Record<string, string[
   ["stress", (a, b) => `/usersummary-service/stats/stress/daily/${a}/${b}`, { stress: ["overallStressLevel", "avgStressLevel"] }],
   ["Body Battery", (a, b) => `/wellness-service/wellness/bodyBattery/reports/daily?startDate=${a}&endDate=${b}`, null],
 ];
+// Ficha do atleta. Os nomes dos campos variam, por isso procura-os em toda a resposta.
+function find(payload: any, names: string[]) {
+  for (const n of names) for (const o of walk(payload)) if (o[n] != null && typeof o[n] !== "object") return o[n];
+}
+async function athlete(get: (p: string) => Promise<any>, user: string, missing: string[]) {
+  const row: any = { user_id: user, updated_at: new Date().toISOString() }, today = iso(Date.now());
+  const tryGet = async (label: string, path: string, read: (p: any) => void) => { try { read(await get(path)); } catch { missing.push(label); } };
+  await tryGet("perfil", "/userprofile-service/userprofile/settings", (p) => {
+    const name = find(p, ["fullName", "displayName"]), birth = find(p, ["birthDate"]), h = Number(find(p, ["height"])), w = Number(find(p, ["weight"]));
+    if (typeof name === "string" && /\s/.test(name)) row.full_name = name;
+    if (/^\d{4}-\d\d-\d\d/.test(birth ?? "")) row.birth_date = birth.slice(0, 10);
+    if (h > 100) row.height_cm = Math.round(h);
+    if (w > 0) row.weight_kg = r2(w > 500 ? w / 1000 : w);
+  });
+  await tryGet("peso", `/weight-service/weight/range/${iso(Date.now() - 90 * DAY)}/${today}?includeAll=true`, (p) => {
+    const all = [...walk(p)].filter((o) => Number(o.weight) > 0 && o.calendarDate).sort((a, b) => String(a.calendarDate).localeCompare(String(b.calendarDate)));
+    const w = Number(all.at(-1)?.weight);
+    if (w > 0) row.weight_kg = r2(w > 500 ? w / 1000 : w);
+  });
+  await tryGet("idade fitness", `/fitnessage-service/fitnessage/v2/${today}`, (p) => { const f = Number(find(p, ["fitnessAge"])); if (f > 0) row.fitness_age = r2(f); });
+  try { await db("POST", "athlete?on_conflict=user_id", [row], "resolution=merge-duplicates,return=minimal"); } catch { missing.push("ficha (corre o schema.sql)"); }
+}
 export async function sync(user: string, apiKey: string, daysBack: number) {
   const t = await fetch(`${GARMIN}/personalapitoken-service/personal-api/personal-api-key/token`, { method: "POST", headers: { Accept: "*/*", Authorization: `ApiKey ${apiKey}` } });
   if (!t.ok) throw new Error(`Garmin HTTP ${t.status}`);
@@ -95,6 +117,7 @@ export async function sync(user: string, apiKey: string, daysBack: number) {
     return { user_id: user, date, ...v };
   });
   await upsert("activities", acts, "user_id,id"); await upsert("daily", rows, "user_id,date");
+  await athlete(get, user, missing);
   return { activities: acts.length, days: rows.length, missing };
 }
 Deno.serve(async (req: Request) => {

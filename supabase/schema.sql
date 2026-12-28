@@ -18,7 +18,12 @@ create table if not exists settings(user_id uuid primary key default auth.uid() 
 create table if not exists results(id bigint generated always as identity primary key, user_id uuid not null default auth.uid() references auth.users on delete cascade,
  name text not null, date date not null, time text not null, position text);
 
+-- Ficha do atleta, preenchida pela sincronização com o Garmin
+create table if not exists athlete(user_id uuid primary key default auth.uid() references auth.users on delete cascade,
+ full_name text, birth_date date, height_cm numeric, weight_kg numeric, fitness_age numeric, updated_at timestamptz not null default now());
+
 -- Colunas juntas depois da primeira versão
+alter table settings add column if not exists name text, add column if not exists weight numeric;
 alter table activities add column if not exists name text, add column if not exists moving numeric, add column if not exists km numeric,
  add column if not exists hr int, add column if not exists indoor boolean not null default false, add column if not exists zones jsonb, add column if not exists note text;
 alter table daily add column if not exists hrv numeric, add column if not exists hrv_week numeric, add column if not exists hrv_status text,
@@ -31,7 +36,7 @@ alter table races add column if not exists info text, add column if not exists c
 alter table settings add column if not exists hrmax int, add column if not exists lthr int default 165, add column if not exists tpace int default 300;
 
 do $$ declare t text; begin
- foreach t in array array['activities','daily','plan','races','settings','results'] loop
+ foreach t in array array['activities','daily','plan','races','settings','results','athlete'] loop
   execute format('alter table %I enable row level security',t);
   if not exists(select 1 from pg_policies where schemaname='public' and tablename=t and policyname='own') then
   execute format('create policy own on %I for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())',t);
