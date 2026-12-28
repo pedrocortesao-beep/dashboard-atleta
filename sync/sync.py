@@ -43,6 +43,17 @@ def pick(payload, fields, days):
                     days.setdefault(d[:10], {})[column] = found
                     break
 
+def field_names(node, prefix="", out=None):
+    """Só os nomes dos campos (nunca os valores): os registos do GitHub são públicos."""
+    out = set() if out is None else out
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if not str(k)[:1].isdigit():
+                out.add(prefix + str(k)); field_names(v, prefix + str(k) + ".", out)
+    elif isinstance(node, list):
+        for v in node[:5]: field_names(v, prefix, out)
+    return out
+
 def battery(payload, days):
     """Máximo e mínimo diários do Body Battery."""
     for o in walk(payload):
@@ -93,8 +104,14 @@ def collect(client, start, end, user):
     days = {}
     for label, (method, fields) in METRICS.items():
         try:
+            payload = None
             for a, b in windows(start, end):
-                pick(getattr(client, method)(a, b), fields, days)
+                payload = getattr(client, method)(a, b)
+                pick(payload, fields, days)
+            missing = [c for c in fields if not any(c in v for v in days.values())]
+            if missing:
+                names = sorted(n for n in field_names(payload) if any(w in n.lower() for w in ("date", "rest", "heart", "score", "quality")))
+                print(f"Sem dados em {label}: {', '.join(missing)}. Campos recebidos: {', '.join(names)[:1500]}")
         except Exception as e:       # uma métrica em falta não trava o resto
             print(f"Aviso: {label} indisponível ({type(e).__name__}, {getattr(e, 'status_code', '-')})")
     try:
