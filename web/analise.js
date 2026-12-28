@@ -96,7 +96,7 @@ function aCharts(box){aRecovery(box);aEffort(box);aIntensity(box);
  aTrend(box,"Natação: ritmo por 100 m","swim",a=>(a.mov||a.min)*6/a.km,(v,ax)=>fp(v)+(ax?"":" /100 m"),a=>a.min>=15,"Mais acima = mais rápido. Inclui pausas e exercícios técnicos, por isso compara treinos parecidos.",true)}
 /* botão Sincronizar */
 async function syncNow(b){const out=$("syncmsg");b.disabled=true;out.textContent="A sincronizar com o Garmin… pode demorar até um minuto.";
- try{const {data,error}=await sb.functions.invoke("sincronizar",{body:{}});if(error){const c=error.context&&error.context.status;out.textContent=c==404?"A função de sincronização ainda não está instalada.":c==401?"A sessão expirou. Sai e volta a entrar.":"Não foi possível sincronizar. Tenta de novo."}
+ try{const {data,error}=await sb.functions.invoke("sincronizar",{body:{}});if(error){const c=error.context&&error.context.status;if(c==401){b.disabled=false;out.textContent="";await sb.auth.signOut({scope:"local"});await session(null);$("status").textContent="A sessão terminou. Entra outra vez para sincronizar.";return}out.textContent=c==404?"A função de sincronização ainda não está instalada.":"Não foi possível sincronizar. Tenta de novo."}
   else if(data.error)out.textContent=data.error;else{out.textContent="Atualizado: "+data.activities+" treinos e "+data.days+" dias verificados."+(data.missing.length?" Sem resposta do Garmin em: "+data.missing.join(", ")+".":"");await load_();garmin()}}
  catch(e){out.textContent="Não foi possível sincronizar. Verifica a ligação."}b.disabled=false}
 $("sync").onclick=e=>syncNow(e.currentTarget);

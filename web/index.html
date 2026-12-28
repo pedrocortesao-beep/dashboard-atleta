@@ -79,7 +79,7 @@ async function session(s){uid=s&&s.user.id;$("login").hidden=!!uid;$("app").hidd
 function saveState(){sb.from("settings").upsert({user_id:uid,age:+profile.age||40,hrmax:+profile.hrmax||null,lthr:+profile.lthr||null,tpace:+profile.tpace||null}).then(ok).catch(fail)}
 function saveRace(r){sb.from("races").upsert({user_id:uid,id:r[0],date:r[1],name:r[2],info:r[3],choice:choices[r[0]]||null},{onConflict:"user_id,id"}).then(ok).catch(fail)}
 $("lf").onsubmit=async e=>{e.preventDefault();const {data,error}=await sb.auth.signInWithPassword({email:$("em").value,password:$("pw").value});if(error){$("status").textContent="Email ou palavra-passe errados.";return}session(data.session)};
-$("out").onclick=async()=>{await sb.auth.signOut();location.reload()};
+$("out").onclick=async()=>{await sb.auth.signOut({scope:"local"});location.reload()};
 function recov(){const b=$("recb");b.textContent="";const last=k=>[...daily].reverse().find(d=>d[k]!=null);$("rec").hidden=!daily.length;
  for(const [k,l,u] of[["vo2","VO₂ máximo",""],["hrv","VRC da última noite"," ms"],["rhr","FC em repouso"," bpm"],["sleep_h","Sono"," h"]]){const d=last(k);if(!d)continue;
   const prev=daily.filter(x=>x[k]!=null&&age(x)<35&&age(x)>=7).map(x=>+x[k]),avg=prev.length?sum(prev,x=>x)/prev.length:null;
