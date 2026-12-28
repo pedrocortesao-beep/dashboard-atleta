@@ -86,8 +86,6 @@ function xRecovery(box){const s=xSec(box,"Sono e recuperação"),days=[...Array(
  else chart("Sono (horas)",["sleep_h"],["Sono"],["var(--swim)"],v=>xN(v,1)+" h");
  chart("Body Battery (máximo do dia)",["bb_high"],["Máximo"],["var(--bike)"],v=>xN(v));
  chart("Stress médio",["stress"],["Stress"],["var(--run)"],v=>xN(v));
- chart("VRC noturna (ms)",["hrv"],["VRC"],["#8a7be0"],v=>xN(v));
- chart("FC em repouso (bpm)",["rhr"],["FC repouso"],["#e5674f"],v=>xN(v));
  if(!any)s.append(el("p","Sono, Body Battery, stress, VRC e FC em repouso aparecem aqui quando a sincronização automática com o Garmin estiver ligada. Ainda não há dados diários.","mut"))}
 let xY="pace";
 function xCalendar(box){const d=done();if(!d.length)return;const s=xSec(box,"Todos os dias (26 semanas)"),mins={};for(const a of d)mins[a.date]=(mins[a.date]||0)+a.min;
@@ -123,7 +121,7 @@ function xHighlights(box){const d=done();if(!d.length)return;const s=xSec(box,"D
 /* barra de separadores no fundo */
 let xTab="inicio",xShow=30,xListSport="all";
 const xTabs=[["inicio","Início","M3 11l9-8 9 8M5 10v10h14V10"],["ativ","Atividades","M3 12h4l3-8 4 16 3-8h4"],["forma","Forma","M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"],["plano","Plano","M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"],["provas","Provas","M5 21V4h13l-3 4 3 4H5"],["perfil","Perfil","M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"]];
-const xWhere=[["ativ",/^(Atividades|Todos os dias|Galáxia|Destaques|Últimas 8|Horas por mês)/],["forma",/^(Prontidão|Recuperação|Sono|Forma e|Evolução na|Horas por semana)/],["plano",/^(Planeado|Plano do|Propostas)/],["provas",/^Provas/],["perfil",/^(Importar|O teu perfil|Ligação)/]];
+const xWhere=[["ativ",/^(Atividades|Todos os dias|Galáxia|Destaques|Últimas 8|Horas por mês)/],["forma",/^(Bicicleta:|Natação:|Ritmo com|Intensidade da|Prontidão|Recuperação|Sono|Forma e|Evolução na|Horas por semana)/],["plano",/^(Planeado|Plano do|Propostas)/],["provas",/^Provas/],["perfil",/^(Importar|O teu perfil|Ligação)/]];
 function xNav(){const main=$("xTop").parentNode;
  if(!$("xbar")){const st=el("style",".off{display:none!important}body{padding-bottom:76px}#xbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom));z-index:9}#xbar button{flex:1;max-width:110px;min-width:0;border:0;background:none;padding:4px 0;font-size:11px;color:var(--mut)}#xbar button.on{background:var(--line);color:var(--ink)}#xbar svg{width:22px;height:22px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}");document.head.append(st);
   const bar=el("nav");bar.id="xbar";for(const [k,n,p] of xTabs){const b=el("button");b.type="button";b.dataset.k=k;b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+p+'"/></svg>';b.append(n);b.onclick=()=>{xTab=k;xNav();scrollTo(0,0)};bar.append(b)}main.append(bar)}
@@ -180,4 +178,4 @@ function xList(box){const s=xSec(box,"Atividades"),row=el("div",null,"row");
   i.append(name,el("div",day(a.date).toLocaleDateString("pt-PT",{weekday:"short",day:"numeric",month:"short"})+(a.hr?" · FC "+a.hr:""),"mut"));
   const v=el("div");v.style.textAlign="right";v.append(el("div",(a.km?xN(a.km,1)+" km · ":"")+dur(a.min)),el("div",a.km&&a.sport!="strength"?pace(a.sport,a.mov||a.min,a.km):"","mut"));const n=el("div");n.style.flexBasis="100%";xNote(n,a,all);r.append(i,v,n);s.append(r)}
  if(l.length>xShow){const b=el("button","Ver mais ("+(l.length-xShow)+")");b.onclick=()=>{xShow+=30;extras()};s.append(b)}}
-function extras(){const top=$("xTop"),more=$("xMore");top.textContent="";more.textContent="";xHero(top);xSummary(top);xList(more);xForm(more);xLastWeeks(more);xPlan(more);xCalendar(more);xGalaxy(more);xMonths(more);xHighlights(more);xRecovery(more);const res=$("xRes")||more;if(res!==more)res.textContent="";xMyResults(res);xHistory(res);xNav()}
+function extras(){const top=$("xTop"),more=$("xMore");top.textContent="";more.textContent="";xHero(top);aToday(top);aSays(top);aRace(top);xSummary(top);aCharts(more);xList(more);xForm(more);xLastWeeks(more);xPlan(more);xCalendar(more);xGalaxy(more);xMonths(more);xHighlights(more);xRecovery(more);const res=$("xRes")||more;if(res!==more)res.textContent="";xMyResults(res);xHistory(res);xNav()}

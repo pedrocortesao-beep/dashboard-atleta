@@ -11,6 +11,11 @@ Precisas de um computador para a instalação.
 5. Em Project Settings → API Keys, copia o URL do projeto, a chave pública (publishable ou anon)
    e a chave secreta (secret ou service_role).
 
+### Botão Sincronizar
+Edge Functions → Deploy a new function → Via Editor, com o nome `sincronizar`; cola
+`supabase/functions/sincronizar/index.ts` e faz Deploy. Nas definições da função, desliga
+"Verify JWT with legacy secret": a própria função confirma a sessão. Não precisa de Secrets.
+
 ### Leitura de fotos
 1. Cria uma chave gratuita em aistudio.google.com.
 2. Supabase → Edge Functions → Secrets: `GEMINI_API_KEY` = a chave.

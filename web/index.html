@@ -26,6 +26,7 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px
 <div class="mut" id="status">A carregar…</div>
 <section id="login" hidden><h2>Entrar</h2><form id="lf"><label>Email<input type="email" id="em" autocomplete="username" required></label><label>Palavra-passe<input type="password" id="pw" autocomplete="current-password" required></label><p><button>Entrar</button></p></form></section>
 <div id="app" hidden>
+<div class="row" style="margin-top:8px"><button id="sync" type="button">↻ Sincronizar</button><span class="mut" id="syncmsg" role="status"></span></div>
 <div id="xTop"></div><div id="xMore"></div>
 <section><h2>Evolução</h2><div id="verdict" class="big"></div><div class="mut">Últimos 28 dias face aos 28 anteriores.</div><div class="grid" id="tiles" style="margin-top:10px"></div></section>
 <section id="rec" hidden><h2>Recuperação e forma</h2><div id="recb"></div></section>
@@ -82,7 +83,7 @@ $("out").onclick=async()=>{await sb.auth.signOut();location.reload()};
 function recov(){const b=$("recb");b.textContent="";const last=k=>[...daily].reverse().find(d=>d[k]!=null);$("rec").hidden=!daily.length;
  for(const [k,l,u] of[["vo2","VO₂ máximo",""],["hrv","VRC da última noite"," ms"],["rhr","FC em repouso"," bpm"],["sleep_h","Sono"," h"]]){const d=last(k);if(!d)continue;
   const prev=daily.filter(x=>x[k]!=null&&age(x)<35&&age(x)>=7).map(x=>+x[k]),avg=prev.length?sum(prev,x=>x)/prev.length:null;
-  b.append(el("div",l+": "+String(+(+d[k]).toFixed(1)).replace(".",",")+u,"big"),el("div",day(d.date).toLocaleDateString("pt-PT")+(avg?" · média anterior "+avg.toFixed(1).replace(".",",")+u:"")+(k=="hrv"&&d.hrv_status?" · "+d.hrv_status:""),"mut"))}}
+  b.append(el("div",l+": "+String(+(+d[k]).toFixed(1)).replace(".",",")+u,"big"),el("div",day(d.date).toLocaleDateString("pt-PT")+(avg?" · média anterior "+avg.toFixed(1).replace(".",",")+u:"")+(k=="hrv"&&d.hrv_status?" · "+({BALANCED:"equilibrada",UNBALANCED:"desequilibrada",LOW:"baixa"}[d.hrv_status]||d.hrv_status):""),"mut"))}}
 /* analysis */
 const done=()=>acts.filter(a=>a.min>0&&age(a)>=0);
 function pace(sp,min,km){if(!km||!min)return"–";if(sp=="bike")return(km/(min/60)).toFixed(1).replace(".",",")+" km/h";const p=sp=="swim"?min/(km*10):min/km;let m=Math.floor(p),s=Math.round((p-m)*60);if(s==60){m++;s=0}return m+":"+String(s).padStart(2,"0")+(sp=="swim"?" /100 m":" /km")}
@@ -128,6 +129,7 @@ $("radd").onclick=()=>{if(!ready||!$("rn").value||!$("rd").value)return;const r=
 </script>
 <script src="coach.js"></script>
 <script src="extras.js"></script>
+<script src="analise.js"></script>
 <script src="garmin.js"></script>
 <script>sb.auth.getSession().then(({data})=>session(data.session)).catch(fail);</script>
 </body></html>
