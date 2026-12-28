@@ -14,8 +14,11 @@ create table races(user_id uuid not null default auth.uid() references auth.user
 create table settings(user_id uuid primary key default auth.uid() references auth.users on delete cascade,
  age int not null default 40, hrmax int, lthr int default 165, tpace int default 300);
 
+create table results(id bigint generated always as identity primary key, user_id uuid not null default auth.uid() references auth.users on delete cascade,
+ name text not null, date date not null, time text not null, position text);
+
 do $$ declare t text; begin
- foreach t in array array['activities','daily','plan','races','settings'] loop
+ foreach t in array array['activities','daily','plan','races','settings','results'] loop
   execute format('alter table %I enable row level security',t);
   execute format('create policy own on %I for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())',t);
   execute format('grant select,insert,update,delete on %I to authenticated, service_role',t);

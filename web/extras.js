@@ -153,7 +153,25 @@ function xNote(box,a,all){const tip=xTip(a,all);if(tip)box.append(el("div","💡
 const xHist=[["Abrantes · Duatlo Cross","25/01/2026",["Vencedor: 1:14:22 · vencedora: 1:34:46","Sprint em BTT: 4,8 km + 19,9 km + 2,7 km","Tempos do teu escalão: não encontrados"],"https://www.federacao-triatlo.pt/ftp2015/nacional-de-cross-amiciclo-de-grandola-e-sfraa-triatlo-vencem-duatlo-de-abrantes/"],
  ["Arronches · Duatlo","15/02/2025",["Escalão 45-49: 3.º em 1:03:05 · 10.º em 1:08:13"],"https://noticiasdeagueda.sapo.pt/2025/02/20/atletas-do-dar-brilham-no-xvii-duatlo-de-arronches/"],
  ["Grândola · Duatlo","22/04/2023",["Escalão 45-49 (22 atletas): 1.º 54:42 · meio da tabela 1:02:52 · último 1:16:26","Sprint: 4,75 km + 19,8 km + 2,35 km"],"https://api-files.federacao-triatlo.pt/2023/events/20230422FTP001/20230422FTP001-002B-01.pdf"]];
-function xHistory(box){const s=xSec(box,"Provas: tempos de anos anteriores");for(const [n,d,lines,url] of xHist){const r=el("div");r.style.cssText="border-top:1px solid var(--line);padding:8px 0";r.append(el("b",n+" ("+d+")"));for(const l of lines)r.append(el("div",l,"mut"));const a=el("a","Ver fonte");a.href=url;a.target="_blank";a.rel="noopener";r.append(a);s.append(r)}
+/* resultados do próprio utilizador: tabela "results" (site) ou perfil guardado (painel) */
+let xMine=null;
+const xResults=()=>typeof sb!="undefined"?(xMine||[]):(profile.results||[]);
+function xLoadResults(){if(typeof sb=="undefined"||xMine||!ready)return;xMine=[];
+ sb.from("results").select("*").eq("user_id",uid).then(ok).then(d=>{if(d&&d.length){xMine=d;extras()}}).catch(()=>{xMine=null})}
+function xAddResult(r){if(typeof sb!="undefined")return sb.from("results").insert({...r,user_id:uid}).select().then(ok).then(d=>{xMine=[...xResults(),...d];extras()}).catch(fail);
+ profile={...profile,results:[...xResults(),{...r,id:"r"+Date.now()}]};if(!demo)saveState();extras()}
+function xDelResult(r){if(typeof sb!="undefined")return sb.from("results").delete().eq("user_id",uid).eq("id",r.id).then(ok).then(()=>{xMine=xResults().filter(x=>x!==r);extras()}).catch(fail);
+ profile={...profile,results:xResults().filter(x=>x.id!==r.id)};if(!demo)saveState();extras()}
+function xMyResults(box){xLoadResults();const s=xSec(box,"Provas: os teus resultados"),l=[...xResults()].sort((a,b)=>b.date.localeCompare(a.date));
+ if(!l.length)s.append(el("p","Ainda não há resultados. Junta o primeiro em baixo.","mut"));
+ for(const r of l){const row=el("div",null,"race"),i=el("div");i.append(el("b",r.name),el("div",day(r.date).toLocaleDateString("pt-PT")+(r.position?" · "+r.position:""),"mut"));
+  const v=el("div");v.style.textAlign="right";const del=el("button","Apagar");del.style.cssText="font-size:12px;padding:3px 8px";del.onclick=()=>{if(ready&&confirm("Apagar este resultado?"))xDelResult(r)};v.append(el("div",r.time,"big"),del);row.append(i,v);s.append(row)}
+ const det=el("details");det.append(el("summary","Juntar um resultado"));const g=el("div",null,"grid"),f={};
+ for(const [k,label,type,ph] of[["name","Prova","text",""],["date","Data","date",""],["time","Tempo total","text","1:05:30"],["position","Lugar (opcional)","text","6.º no escalão"]]){const lb=el("label",label),inp=el("input");inp.type=type;inp.placeholder=ph;inp.maxLength=80;f[k]=inp;lb.append(inp);g.append(lb)}
+ const msg=el("div",null,"mut"),b=el("button","Guardar resultado");b.onclick=()=>{if(!ready)return;const r={name:f.name.value.trim(),date:f.date.value,time:f.time.value.trim(),position:f.position.value.trim()};
+  if(!r.name||!r.date||!/^(\d{1,2}:)?\d{1,2}:\d{2}$/.test(r.time)){msg.textContent="Indica a prova, a data e o tempo (ex.: 1:05:30).";return}xAddResult(r)};
+ det.append(g,el("p"),b,msg);s.append(det)}
+function xHistory(box){const s=xSec(box,"Provas: tempos de anos anteriores");for(const [n,d,lines,url] of xHist){const r=el("div");r.style.cssText="border-top:1px solid var(--line);padding:8px 0";r.append(el("b",n+" ("+d+")"));for(const l of lines)r.append(el("div",l,"mut"));const city=n.split(" ")[0].normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();for(const m of xResults().filter(x=>x.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().includes(city)))r.append(el("div","Tu: "+m.time+" ("+m.date.slice(0,4)+")"));const a=el("a","Ver fonte");a.href=url;a.target="_blank";a.rel="noopener";r.append(a);s.append(r)}
  s.append(el("p","Os percursos mudam de ano para ano: usa os tempos só como referência.","mut"))}
 function xList(box){const s=xSec(box,"Atividades"),row=el("div",null,"row");
  for(const [v,n] of[["all","Todas"],["swim","Natação"],["bike","Ciclismo"],["run","Corrida"],["strength","Força"]]){const b=el("button",n,xListSport==v?"on":"");b.onclick=()=>{xListSport=v;xShow=30;extras()};row.append(b)}s.append(row);
@@ -162,4 +180,4 @@ function xList(box){const s=xSec(box,"Atividades"),row=el("div",null,"row");
   i.append(name,el("div",day(a.date).toLocaleDateString("pt-PT",{weekday:"short",day:"numeric",month:"short"})+(a.hr?" · FC "+a.hr:""),"mut"));
   const v=el("div");v.style.textAlign="right";v.append(el("div",(a.km?xN(a.km,1)+" km · ":"")+dur(a.min)),el("div",a.km&&a.sport!="strength"?pace(a.sport,a.mov||a.min,a.km):"","mut"));const n=el("div");n.style.flexBasis="100%";xNote(n,a,all);r.append(i,v,n);s.append(r)}
  if(l.length>xShow){const b=el("button","Ver mais ("+(l.length-xShow)+")");b.onclick=()=>{xShow+=30;extras()};s.append(b)}}
-function extras(){const top=$("xTop"),more=$("xMore");top.textContent="";more.textContent="";xHero(top);xSummary(top);xList(more);xForm(more);xLastWeeks(more);xPlan(more);xCalendar(more);xGalaxy(more);xMonths(more);xHighlights(more);xRecovery(more);xHistory(more);xNav()}
+function extras(){const top=$("xTop"),more=$("xMore");top.textContent="";more.textContent="";xHero(top);xSummary(top);xList(more);xForm(more);xLastWeeks(more);xPlan(more);xCalendar(more);xGalaxy(more);xMonths(more);xHighlights(more);xRecovery(more);xMyResults(more);xHistory(more);xNav()}
