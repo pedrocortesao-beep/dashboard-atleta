@@ -85,4 +85,35 @@ function xRecovery(box){const s=xSec(box,"Sono e recuperação"),days=[...Array(
  chart("VRC noturna (ms)",["hrv"],["VRC"],["#8a7be0"],v=>xN(v));
  chart("FC em repouso (bpm)",["rhr"],["FC repouso"],["#e5674f"],v=>xN(v));
  if(!any)s.append(el("p","Sono, Body Battery, stress, VRC e FC em repouso aparecem aqui quando a sincronização automática com o Garmin estiver ligada. Ainda não há dados diários.","mut"))}
-function extras(){const top=$("xTop"),more=$("xMore");top.textContent="";more.textContent="";xHero(top);xSummary(top);xForm(more);xLastWeeks(more);xPlan(more);xRecovery(more)}
+let xY="pace";
+function xCalendar(box){const d=done();if(!d.length)return;const s=xSec(box,"Todos os dias (26 semanas)"),mins={};for(const a of d)mins[a.date]=(mins[a.date]||0)+a.min;
+ const mon=today();mon.setDate(mon.getDate()-(mon.getDay()+6)%7-25*7);let c="",n=0,tot=0;const first=iso(xBack(Math.max(...d.map(age))));
+ for(let w=0;w<26;w++)for(let k=0;k<7;k++){const day_=new Date(mon);day_.setDate(day_.getDate()+w*7+k);const key=iso(day_);if(day_>today())continue;const m=mins[key]||0;if(m){n++;tot+=m}
+  const col=!m?(key<first?"transparent":"var(--line)"):xZ[m<=30?4:m<=60?3:m<=90?2:m<=150?1:0];
+  c+='<rect data-t="'+xDm(day_)+": "+(m?dur(m):key<first?"sem registos":"descanso")+'" x="'+(16+w*13.2)+'" y="'+(k*13.2)+'" width="11" height="11" rx="2" fill="'+col+'" stroke="var(--line)" stroke-width=".5"/>'}
+ ["S","T","Q","Q","S","S","D"].forEach((l,k)=>c+='<text x="0" y="'+(k*13.2+9)+'">'+l+'</text>');
+ s.append(el("div",xN(tot/60,1)+" h em "+n+" dias ativos","big"));const g=xSvg(93,c,"Calendário de treino"),tip=el("div","Toca num dia para ver quanto treinaste. Mais claro = mais tempo.","mut");
+ g.onclick=g.onpointermove=e=>{const t=e.target.dataset.t;if(t)tip.textContent=t};s.append(g,tip)}
+function xGalaxy(box){const l=done().filter(a=>a.sport=="run"&&a.km>0.5&&age(a)<183).sort((a,b)=>a.date.localeCompare(b.date));if(l.length<3)return;const s=xSec(box,"Galáxia de corridas"),row=el("div",null,"row");
+ for(const [v,n] of[["pace","Ritmo"],["hr","FC média"],["km","Distância"]]){const b=el("button",n,xY==v?"on":"");b.onclick=()=>{xY=v;extras()};row.append(b)}
+ const val=a=>xY=="pace"?a.min/a.km:xY=="hr"?a.hr:a.km,fmt=v=>xY=="pace"?Math.floor(Math.round(v*60)/60)+":"+String(Math.round(v*60)%60).padStart(2,"0"):xN(v,xY=="km"?1:0);
+ const p=l.filter(a=>val(a)>0);s.append(el("div",xN(sum(l,a=>a.km))+" km a correr em "+l.length+" treinos","big"),row);if(p.length<2){s.append(el("p","Sem dados suficientes.","mut"));return}
+ let lo=Math.min(...p.map(val)),hi=Math.max(...p.map(val));const pad=(hi-lo)*.12||1;lo-=pad;hi+=pad;const t0=day(p[0].date),span=Math.max(1,today()-t0);
+ const X=a=>44+300*(day(a.date)-t0)/span,Y=v=>{const f=(v-lo)/(hi-lo);return 10+140*(xY=="pace"?f:1-f)};let c="";
+ for(const v of[lo+pad,(lo+hi)/2,hi-pad])c+='<line x1="40" x2="352" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="0" y="'+(Y(v)+4)+'">'+fmt(v)+'</text>';
+ p.forEach((a,i)=>{const r=3+Math.sqrt(a.km)*1.6,x=X(a),y=Y(val(a));c+='<circle cx="'+x+'" cy="'+y+'" r="'+r*2+'" fill="#35c3f0" opacity=".13"/><circle data-i="'+i+'" cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#35c3f0" opacity=".75"/>'});
+ c+='<text x="44" y="166">'+xDm(t0)+'</text><text x="352" y="166" text-anchor="end">hoje</text>';
+ const g=xSvg(170,c,"Corridas ao longo do tempo"),tip=el("div","Cada ponto é uma corrida; maior = mais longa. Toca para ver.","mut");
+ g.onclick=g.onpointermove=e=>{const i=e.target.dataset.i;if(i!=null){const a=p[+i];tip.textContent=xDm(day(a.date))+": "+xN(a.km,1)+" km em "+dur(a.min)+", "+pace("run",a.min,a.km)+(a.hr?", FC "+a.hr:"")}};s.append(g,tip)}
+function xMonths(box){const d=done();if(!d.length)return;const M=[];for(let i=11;i>=0;i--){const x=today();x.setDate(1);x.setMonth(x.getMonth()-i);const k=iso(x).slice(0,7),l=d.filter(a=>a.date.startsWith(k));if(l.length||M.length)M.push({n:x.toLocaleDateString("pt-PT",{month:"short"}),v:["swim","bike","run","strength"].map(sp=>sum(l.filter(a=>a.sport==sp),a=>a.min)/60)})}
+ const s=xSec(box,"Horas por mês");s.append(xKey([["Natação",xC.swim],["Ciclismo",xC.bike],["Corrida",xC.run],["Força",xC.strength]]));
+ xStack(s,M.map(m=>m.n),M.map(m=>m.v),[xC.swim,xC.bike,xC.run,xC.strength],i=>M[i].n+": "+xN(sum(M[i].v,x=>x),1)+" h","Horas por mês")}
+function xHighlights(box){const d=done();if(!d.length)return;const s=xSec(box,"Destaques"),g=el("div",null,"kpis"),days=[...new Set(d.map(a=>a.date))].sort();let best=1,cur=1;
+ for(let i=1;i<days.length;i++){cur=Math.round((day(days[i])-day(days[i-1]))/DAY)==1?cur+1:1;best=Math.max(best,cur)}
+ const wk={};for(const a of d){const m=day(a.date);m.setDate(m.getDate()-(m.getDay()+6)%7);wk[iso(m)]=(wk[iso(m)]||0)+a.min}
+ const top=Object.entries(wk).sort((a,b)=>b[1]-a[1])[0];g.append(xTile(String(best),"dias seguidos"),xTile(xN(top[1]/60,1)+" h","maior semana","de "+xDm(day(top[0]))));
+ for(const [sp,n] of[["run","corrida mais longa"],["bike","maior volta"],["swim","maior nado"]]){const l=d.filter(a=>a.sport==sp&&a.km>0).sort((a,b)=>b.km-a.km);if(l[0])g.append(xTile(xN(l[0].km,1)+" km",n,xDm(day(l[0].date))))}
+ const peak=xSeries().out.reduce((a,b)=>b.ctl>a.ctl?b:a);g.append(xTile(xN(peak.ctl),"pico de forma",xDm(peak.date)));s.append(g);
+ const runs=d.filter(a=>a.sport=="run"&&a.km>0).sort((a,b)=>b.km-a.km).slice(0,5);if(!runs.length)return;s.append(el("h2","Corridas mais longas"));const t=el("table");
+ [["Data","km","Tempo","Ritmo"],...runs.map(a=>[day(a.date).toLocaleDateString("pt-PT"),xN(a.km,1),dur(a.min),pace("run",a.min,a.km)])].forEach((r,i)=>{const tr=el("tr");r.forEach(c=>tr.append(el(i?"td":"th",c)));t.append(tr)});s.append(t)}
+function extras(){const top=$("xTop"),more=$("xMore");top.textContent="";more.textContent="";xHero(top);xSummary(top);xForm(more);xLastWeeks(more);xPlan(more);xCalendar(more);xGalaxy(more);xMonths(more);xHighlights(more);xRecovery(more)}
