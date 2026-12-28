@@ -58,4 +58,4 @@ function pRecords(box){const s=xSec(box,"Records");if(!pAll){s.append(el("p","A 
  add("Ritmo em nados de 750 m ou mais",best(a=>a.sport=="swim"&&a.km>=.75,a=>a.km/(a.mov||a.min)),a=>pace("swim",a.mov||a.min,a.km));
  for(const [l,v,when] of rows){const r=el("div",null,"race"),i=el("div");i.append(el("div",l),el("div",when,"mut"));r.append(i,el("div",v,"big"));s.append(r)}
  s.append(el("p","Desde "+day(d[0].date).toLocaleDateString("pt-PT")+". Os ritmos são a média do treino inteiro, não o melhor parcial.","mut"))}
-function appSections(top){pLoad();pAthlete(top);pRecords(top);pInstall(top)}
+function appSections(top){pLoad();pAthlete(top);pRecords(top);pInstall(top);meSections(top)}

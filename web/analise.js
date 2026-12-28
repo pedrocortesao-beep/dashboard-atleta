@@ -13,11 +13,11 @@ function aSignals(){const out=[],h=aBase("hrv"),r=aBase("rhr"),sl=aDays("sleep_h
  const h0=aDays("hrv",0,28),h1=aDays("hrv",56,140);if(h0.length>=15&&h1.length>=30){const c=aPct(aAvg(h0),aAvg(h1));if(c<=-8)out.push([false,"VRC do último mês "+c+"% face a há 2 a 5 meses"])}
  if(sl.length>=2)out.push([aAvg(sl)>=6.75,"Sono: "+xN(aAvg(sl),1)+" h por noite nas últimas "+sl.length]);
  if(q!=null)out.push([q<=1.3,"Carga da semana: "+xN(q,2)+"× a média do mês"]);
- out.push([!y.length,y.length?"Treino intenso nas últimas 48 h":"Sem treino intenso nas últimas 48 h"]);return out}
+ out.push([!y.length,y.length?"Treino intenso nas últimas 48 h":"Sem treino intenso nas últimas 48 h"]);return out.concat(eSignals())}
 function aToday(box){const s=xSec(box,"Hoje: forte ou leve?"),fresh=daily.some(d=>age(d)<=1&&(d.hrv!=null||d.rhr!=null));
- if(!fresh){s.append(el("p","Faltam os dados de recuperação de hoje ou de ontem. Carrega em Sincronizar.","mut"));return}
+ const pain=eToday()?.pain;if(!fresh&&!eSignals().some(x=>!x[0])){s.append(el("p","Faltam os dados de recuperação de hoje ou de ontem. Carrega em Sincronizar.","mut"));return}
  const l=aSignals(),bad=l.filter(x=>!x[0]).length,rec=l.filter(x=>!x[0]&&/média de 7 dias|repouso|Sono/.test(x[1])).length;
- s.append(el("div",bad>=3||rec>=2?"Leve ou descanso":bad?"Treino normal, sem forçar":"Podes fazer o treino forte","big"));
+ s.append(el("div",pain||bad>=3||rec>=2?"Leve ou descanso":bad?"Treino normal, sem forçar":"Podes fazer o treino forte","big"));
  for(const [good,t] of l)s.append(el("div",(good?"✓ ":"⚠ ")+t));
  s.append(el("p","Se tens dores, doença ou cansaço fora do normal, isso conta mais do que estes números.","mut"))}
 /* conclusões por ordem de importância: [peso, título, prova, o que fazer] */

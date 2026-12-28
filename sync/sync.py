@@ -22,7 +22,10 @@ def activity(a):
             "moving": mins(a.get("movingDuration")) if sport(key) == "swim" else None,
             "km": round((a.get("distance") or 0) / 1000, 3),
             "hr": round(a["averageHR"]) if a.get("averageHR") else None,
-            "indoor": "indoor" in key or "virtual" in key}
+            "indoor": "indoor" in key or "virtual" in key,
+            "max_hr": round(a["maxHR"]) if a.get("maxHR") else None,
+            "power": round(a["avgPower"]) if a.get("avgPower") else None,
+            "cadence": round(a.get({"run": "averageRunningCadenceInStepsPerMinute", "bike": "averageBikingCadenceInRevPerMinute"}.get(sport(key))) or 0) or None}
 
 def walk(node):
     """Percorre a resposta e devolve todos os objetos (os formatos variam entre métricas)."""
@@ -159,6 +162,15 @@ def athlete(client, user, end):
     try: upsert("athlete", [row], "user_id")
     except Exception: print("Aviso: ficha não guardada (corre o schema.sql).")
 
+def weight_days(client, start, end, user):
+    days = {}
+    try:
+        for o in walk(client.get_weight_measurements(start, end)):
+            w, d = o.get("weight"), o.get("calendarDate")
+            if w and d: days[str(d)[:10]] = round(w / 1000 if w > 500 else w, 2)
+    except Exception as e: print(f"Aviso: histórico de peso indisponível ({type(e).__name__})")
+    return [{"user_id": user, "date": d, "weight": w} for d, w in days.items()]
+
 def sync_user(user, api_key, start, end):
     with tempfile.TemporaryDirectory() as tmp:
         with PersonalApiAuthenticator(bearer_token_cache_file=f"{tmp}/token.json") as auth:
@@ -166,8 +178,14 @@ def sync_user(user, api_key, start, end):
     with GarminPersonalApiClient(token) as client:
         acts, rows = collect(client, start, end, user)
         athlete(client, user, end)
-    upsert("activities", acts, "user_id,id")
+        weights = weight_days(client, start, end, user)
+    try: upsert("activities", acts, "user_id,id")
+    except RuntimeError:             # base de dados ainda sem as colunas novas
+        upsert("activities", [{k: v for k, v in a.items() if k not in ("max_hr", "power", "cadence")} for a in acts], "user_id,id")
+        print("Aviso: corre o schema.sql para guardar potência e cadência.")
     upsert("daily", rows, "user_id,date")
+    try: upsert("daily", weights, "user_id,date")
+    except RuntimeError: print("Aviso: peso não guardado (corre o schema.sql).")
     return len(acts), len(rows)
 
 def main():

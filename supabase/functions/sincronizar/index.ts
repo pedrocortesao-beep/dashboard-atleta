@@ -36,7 +36,9 @@ function activity(a: any, user: string) {
   return { user_id: user, id: String(a.activityId), date: a.startTimeLocal.slice(0, 10), sport: s, name: a.activityName ?? null,
     minutes: a.duration ? r2(a.duration / 60) : 0, moving: s === "swim" && a.movingDuration ? r2(a.movingDuration / 60) : null,
     km: Math.round(a.distance ?? 0) / 1000, hr: a.averageHR ? Math.round(a.averageHR) : null,
-    indoor: key.includes("indoor") || key.includes("virtual"), zones: z.some(Boolean) ? z : null };
+    indoor: key.includes("indoor") || key.includes("virtual"), zones: z.some(Boolean) ? z : null,
+    max_hr: a.maxHR ? Math.round(a.maxHR) : null, power: a.avgPower ? Math.round(a.avgPower) : null,
+    cadence: Math.round((s === "run" ? a.averageRunningCadenceInStepsPerMinute : s === "bike" ? a.averageBikingCadenceInRevPerMinute : 0) ?? 0) || null };
 }
 function* walk(n: any): Generator<any> {
   if (Array.isArray(n)) for (const v of n) yield* walk(v);
@@ -116,7 +118,18 @@ export async function sync(user: string, apiKey: string, daysBack: number) {
     for (const k of ["rhr", "sleep_score", "stress", "bb_high", "bb_low"]) if (k in v) v[k] = Math.round(Number(v[k]));
     return { user_id: user, date, ...v };
   });
-  await upsert("activities", acts, "user_id,id"); await upsert("daily", rows, "user_id,date");
+  try { await upsert("activities", acts, "user_id,id"); }
+  catch { // base de dados ainda sem as colunas novas
+    await upsert("activities", acts.map(({ max_hr, power, cadence, ...a }) => a), "user_id,id"); missing.push("potência e cadência (corre o schema.sql)");
+  }
+  await upsert("daily", rows, "user_id,date");
+  try {
+    const w: any = {};
+    for (const o of walk(await get(`/weight-service/weight/range/${iso(start)}/${iso(end)}?includeAll=true`))) {
+      const v = Number(o.weight); if (v > 0 && o.calendarDate) w[String(o.calendarDate).slice(0, 10)] = r2(v > 500 ? v / 1000 : v);
+    }
+    await upsert("daily", Object.entries(w).map(([date, weight]) => ({ user_id: user, date, weight })), "user_id,date");
+  } catch { missing.push("histórico de peso"); }
   await athlete(get, user, missing);
   return { activities: acts.length, days: rows.length, missing };
 }
