@@ -37,7 +37,7 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px
 <section><h2>Horas por semana (12 semanas)</h2>
 <div class="row mut"><span><i class="key" style="background:var(--swim)"></i>Natação</span><span><i class="key" style="background:var(--bike)"></i>Ciclismo</span><span><i class="key" style="background:var(--run)"></i>Corrida</span></div>
 <div id="chart"></div><div class="mut" id="tip">Toca numa barra para ver os valores.</div><details><summary>Ver tabela</summary><table id="tbl"></table></details></section>
-<section><h2>Provas 2027</h2><div class="mut">Calendário Nacional da <a href="https://www.federacao-triatlo.pt/ftp2015/competicoes/calendario/calendario-2027/calendario-nacional-2027/" target="_blank" rel="noopener">Federação de Triatlo de Portugal</a>, copiado a 27/12/2026. Não se atualiza sozinho.</div><div id="races"></div>
+<section><h2>Provas 2027</h2><div class="mut">Provas para adultos dos calendários nacional e regionais da <a href="https://www.federacao-triatlo.pt/ftp2015/competicoes/calendario/calendario-2027/calendario-nacional-2027/" target="_blank" rel="noopener">Federação de Triatlo de Portugal</a>, copiadas a 28/12/2026. O calendário ainda é provisório e esta lista não se atualiza sozinha: confirma a data antes de te inscreveres.</div><div id="races"></div>
 <details><summary>Adicionar outra prova</summary><div class="grid"><label>Nome<input id="rn"></label><label>Data<input type="date" id="rd"></label></div><p><button id="radd">Adicionar prova</button></p></details></section>
 <section><h2>Plano do treinador</h2><label>Ler foto ou captura do plano<input type="file" id="photo" accept="image/*" multiple></label><div id="read"></div><div class="grid"><label>Data<input type="date" id="pd"></label><label>Modalidade<select id="ps"><option value="swim">Natação</option><option value="bike">Ciclismo</option><option value="run">Corrida</option><option value="strength">Força</option></select></label><label>Minutos<input type="number" id="pm"></label><label>Descrição<input id="pt"></label></div><p><button id="padd">Juntar ao plano</button></p></section>
 <section><h2>Ligação ao Garmin</h2><p class="mut" id="gst">A verificar…</p>
@@ -48,9 +48,9 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="provas.js"></script>
 <script>
 const $=id=>document.getElementById(id),DAY=864e5,NAMES={swim:"Natação",bike:"Ciclismo",run:"Corrida",strength:"Força",other:"Outro"},S=["swim","bike","run"];
-const BASE=[["f1","2027-01-17","XVII Duatlo Cross João Campos","Abrantes · Sprint"],["f2","2027-01-30","XIX Duatlo de Arronches","Arronches · Sprint"],["f3","2027-02-14","VI Triatlo de Santo André","Santo André · Sprint · Taça de Portugal"],["f4","2027-02-27","XXXI Duatlo de Grândola (27–28 fev)","Grândola · Sprint"],["f5","2027-04-25","V Triatlo de Moura","Moura · T100 2+80+18 km ou Prova Aberta 1+40+9 km"],["f6","2027-05-30","I Triatlo de Penamacor","Penamacor · Média distância / Standard"],["f7","2027-07-18","XV Triatlo de Caminha","Caminha · Média distância / Standard"]];
 let acts=[],choices={},extra=[],profile={age:40,hrmax:""},demo=false,db=null,base="",ready=false;
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const day=s=>new Date(s+"T12:00:00"),today=()=>day(iso(new Date())),age=a=>Math.round((today()-day(a.date))/DAY);
@@ -120,10 +120,6 @@ function chart(){const W=[];const mon=today();mon.setDate(mon.getDate()-(mon.get
  W.forEach((w,i)=>{const x=31+i*27.5;let y=155;w.v.forEach((h,k)=>{const hh=h/max*140;if(hh>2){s+='<rect x="'+x+'" y="'+(y-hh)+'" width="19" height="'+(hh-2)+'" rx="2" fill="var(--'+S[k]+')"/>';y-=hh}});if(i%2==1)s+='<text x="'+(x+9.5)+'" y="172" text-anchor="middle">'+w.l+'</text>';s+='<rect data-i="'+i+'" x="'+(x-4)+'" y="10" width="27" height="150" fill="transparent"/>'});
  $("chart").innerHTML=s+"</svg>";const show=e=>{const i=e.target.dataset.i;if(i==null)return;const w=W[i];$("tip").textContent="Semana de "+w.l+": natação "+f(w.v[0])+" h, ciclismo "+f(w.v[1])+" h, corrida "+f(w.v[2])+" h"};$("chart").onclick=show;$("chart").onpointermove=show;
  const t=$("tbl");t.textContent="";[["Semana","Natação","Ciclismo","Corrida"],...W.map(w=>[w.l,...w.v.map(f)])].forEach((r,i)=>{const tr=el("tr");r.forEach(c=>tr.append(el(i?"td":"th",c)));t.append(tr)})}
-function raceList(){const b=$("races");b.textContent="";for(const r of races()){const row=el("div",null,"race"),info=el("div");const n=Math.round((day(r[1])-today())/DAY);
- info.append(el("b",r[2]),el("div",day(r[1]).toLocaleDateString("pt-PT")+" · "+(n>=0?"faltam "+n+" dias":"já passou")+(r[3]?" · "+r[3]:""),"mut"));const bt=el("div",null,"row");
- for(const [k,l] of[["vou","Vou"],["talvez","Talvez"],["nao","Não vou"]]){const x=el("button",l,choices[r[0]]==k?"on":"");x.setAttribute("aria-pressed",choices[r[0]]==k);x.onclick=()=>{if(!ready)return;choices[r[0]]==k?delete choices[r[0]]:choices[r[0]]=k;saveRace(r);render()};bt.append(x)}
- row.append(info,bt);b.append(row)}}
 function render(){extras();recov();coach();evolution();lastW();nextW();chart();raceList();const m=hrMax(),z=(a,b)=>Math.round(m*a)+"–"+Math.round(m*b);$("zones").textContent="FC máx. "+(profile.hrmax?"indicada":"estimada")+": "+m+" bpm";const L=+profile.lthr;if(L){const y=(a,b)=>Math.round(L*a)+"–"+Math.round(L*b);$("zones").textContent+=" · Corrida, limiar "+L+": Z1 abaixo de "+Math.round(L*.85)+" · Z2 "+y(.85,.89)+" · Z3 "+y(.9,.94)+" · Z4 "+y(.95,.99)+" · Z5 "+L+" ou mais"}}
 for(const id of["age","hrmax","lthr","tpace"])$(id).onchange=e=>{if(!ready)return;profile[id]=e.target.value;saveState();render()};
 $("padd").onclick=async()=>{if(!ready)return;const x={user_id:uid,date:$("pd").value,sport:$("ps").value,minutes:+$("pm").value,title:$("pt").value};if(!x.date||!(x.minutes>0))return;try{const d=ok(await sb.from("plan").insert(x).select().single());plan.push({...d,min:+d.minutes});$("pm").value=$("pt").value="";render()}catch(e){fail()}};

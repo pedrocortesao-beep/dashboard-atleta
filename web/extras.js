@@ -151,8 +151,8 @@ function xNote(box,a,all){const tip=xTip(a,all);if(tip)box.append(el("div","💡
  else{if(a.note)box.append(el("div","📝 "+a.note));const b=el("button",a.note?"Editar nota":"+ Nota");b.style.cssText="font-size:12px;padding:3px 8px;margin-top:4px";b.onclick=()=>{xEdit=a;extras()};box.append(b)}}
 /* tempos de edições anteriores, recolhidos a 28/12/2026 */
 const xHist=[["Abrantes · Duatlo Cross","25/01/2026",["Vencedor: 1:14:22 · vencedora: 1:34:46","Sprint em BTT: 4,8 km + 19,9 km + 2,7 km","Tempos do teu escalão: não encontrados"],"https://www.federacao-triatlo.pt/ftp2015/nacional-de-cross-amiciclo-de-grandola-e-sfraa-triatlo-vencem-duatlo-de-abrantes/"],
- ["Arronches · Duatlo","15/02/2025",["Escalão 45-49: 3.º em 1:03:05 · 10.º em 1:08:13"],"https://noticiasdeagueda.sapo.pt/2025/02/20/atletas-do-dar-brilham-no-xvii-duatlo-de-arronches/"],
- ["Grândola · Duatlo","22/04/2023",["Escalão 45-49 (22 atletas): 1.º 54:42 · meio da tabela 1:02:52 · último 1:16:26","Sprint: 4,75 km + 19,8 km + 2,35 km"],"https://api-files.federacao-triatlo.pt/2023/events/20230422FTP001/20230422FTP001-002B-01.pdf"]];
+ ["Arronches · Duatlo","15/02/2025",["Escalão 45-49: 3.º em 1:03:05 · 10.º em 1:08:13","Houve edição mais recente, a 14/02/2026, com tempos por juntar"],"https://noticiasdeagueda.sapo.pt/2025/02/20/atletas-do-dar-brilham-no-xvii-duatlo-de-arronches/"],
+ ["Grândola · Duatlo","22/04/2023",["Escalão 45-49 (22 atletas): 1.º 54:42 · meio da tabela 1:02:52 · último 1:16:26","Sprint: 4,75 km + 19,8 km + 2,35 km","Houve edições mais recentes, a última a 01/03/2026, com tempos por juntar"],"https://api-files.federacao-triatlo.pt/2023/events/20230422FTP001/20230422FTP001-002B-01.pdf"]];
 /* resultados do próprio utilizador: tabela "results" (site) ou perfil guardado (painel) */
 let xMine=null;
 const xResults=()=>typeof sb!="undefined"?(xMine||[]):(profile.results||[]);
