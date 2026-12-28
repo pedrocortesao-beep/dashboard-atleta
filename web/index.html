@@ -66,7 +66,7 @@ const fail=()=>{$("status").textContent="Não foi possível ler ou guardar. Veri
 async function all(t,from){let out=[];for(let i=0;;i+=1000){let q=sb.from(t).select("*").order("date").range(i,i+999);if(from)q=q.gte("date",from);const d=ok(await q);out=out.concat(d);if(d.length<1000)return out}}
 async function load_(){const from=iso(new Date(Date.now()-200*DAY));
  const [a,d,p,r,s]=await Promise.all([all("activities",from),all("daily",from),all("plan",from),all("races"),sb.from("settings").select("*").then(ok)]);
- acts=a.map(x=>({id:x.id,date:x.date,sport:x.sport,min:+x.minutes,mov:+x.moving||0,km:+x.km||0,hr:x.hr||0,indoor:x.indoor,zones:x.zones}));
+ acts=a.map(x=>({id:x.id,date:x.date,sport:x.sport,min:+x.minutes,mov:+x.moving||0,km:+x.km||0,hr:x.hr||0,indoor:x.indoor,zones:x.zones,note:x.note}));
  daily=d;plan=p.map(x=>({...x,min:+x.minutes,km:+x.km||0}));
  const base=new Set(BASE.map(x=>x[0]));extra=r.filter(x=>!base.has(x.id)).map(x=>[x.id,x.date,x.name,x.info||""]);
  choices=Object.fromEntries(r.filter(x=>x.choice).map(x=>[x.id,x.choice]));

@@ -1,6 +1,6 @@
 create table activities(user_id uuid not null default auth.uid() references auth.users on delete cascade,
  id text not null, date date not null, sport text not null, name text,
- minutes numeric not null, moving numeric, km numeric, hr int, indoor boolean not null default false, zones jsonb,
+ minutes numeric not null, moving numeric, km numeric, hr int, indoor boolean not null default false, zones jsonb, note text,
  primary key(user_id,id));
 create table daily(user_id uuid not null default auth.uid() references auth.users on delete cascade,
  date date not null, hrv numeric, hrv_week numeric, hrv_status text, vo2 numeric, rhr int, sleep_h numeric, sleep_score int,

@@ -53,6 +53,10 @@ function xForm(box){const {out,first}=xSeries();if(!out.length)return;const s=xS
  g.append(xRing(xN(now.ctl),now.ctl/100,"var(--swim)","Forma","42 dias"),xRing(xN(now.atl),now.atl/100,"var(--run)","Fadiga","7 dias"),
   xRing((tsb>0?"+":"")+xN(tsb),Math.abs(tsb)/30,tsb>-15?"var(--bike)":"#e5674f","Equilíbrio",tsb>5?"fresco":tsb>-15?"normal":"cansado"));
  if(q!=null)g.append(xRing(xN(q,2),q/2,q>1.3?"#e5674f":"var(--bike)","Rácio de carga",q>1.3?"subida rápida":q<.8?"a descer":"equilibrado"));
+ const L=xLT(),easyRuns=done().filter(a=>a.sport=="run"&&a.hr&&age(a)<28);
+ if(easyRuns.length>=3){const e=Math.round(100*sum(easyRuns.filter(a=>a.hr<L*.9),a=>a.min)/sum(easyRuns,a=>a.min));g.append(xRing(e+"%",e/100,e>=70?"var(--bike)":"var(--run)","Corrida fácil","4 semanas; alvo ~80%"))}
+ const wd=[...Array(7)].map((_,i)=>sum(done().filter(a=>age(a)==i),load)),mean=sum(wd,x=>x)/7,sd=Math.sqrt(sum(wd,x=>(x-mean)**2)/7);
+ if(mean&&sd)g.append(xRing(xN(mean/sd,1),mean/sd/3,mean/sd>2?"#e5674f":"var(--bike)","Monotonia",mean/sd>2?"dias muito iguais":"boa variação"))
  s.append(g,el("div","Carga estimada pela duração e FC"+(first<42?"; com menos de 6 semanas de histórico é pouco fiável.":"."),"mut"));
  const p=out.slice(-90),n=p.length;if(n<14)return;const max=Math.max(1,...p.map(x=>Math.max(x.l,x.ctl,x.atl))),X=i=>36+i*318/(n-1),Y=v=>120-v/max*108;let c="";
  for(const v of[0,max/2,max])c+='<line x1="34" x2="356" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="0" y="'+(Y(v)+4)+'">'+xN(v)+'</text>';
@@ -125,11 +129,37 @@ function xNav(){const main=$("xTop").parentNode;
   const bar=el("nav");bar.id="xbar";for(const [k,n,p] of xTabs){const b=el("button");b.type="button";b.dataset.k=k;b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+p+'"/></svg>';b.append(n);b.onclick=()=>{xTab=k;xNav();scrollTo(0,0)};bar.append(b)}main.append(bar)}
  for(const s of main.querySelectorAll("section")){if(s.id=="login")continue;const h=s.querySelector("h2"),t=h?h.textContent:"",m=s.classList.contains("hero")?null:xWhere.find(w=>w[1].test(t));s.classList.toggle("off",(m?m[0]:"inicio")!=xTab)}
  for(const b of $("xbar").children){b.className=b.dataset.k==xTab?"on":"";b.setAttribute("aria-current",b.dataset.k==xTab?"page":"false")}}
+/* sugestões e notas por treino */
+let xEdit=null;
+const xLT=()=>+profile.lthr||Math.round(hrMax()*.87);
+function xTip(a,all){const L=xLT(),out=[],before=all.filter(x=>x.sport==a.sport&&x.date<a.date&&(day(a.date)-day(x.date))/DAY<=42);
+ if(a.sport=="run"&&a.hr){const r=a.hr/L;
+  if(r>=.95){const prev=all.some(x=>x!==a&&x.sport=="run"&&x.hr/L>=.95&&(day(a.date)-day(x.date))/DAY==1);out.push(prev?"Segundo dia seguido de corrida intensa: o próximo deve ser fácil ou descanso.":"Treino intenso: deixa 48 h antes de outro forte.")}
+  else if(r>=.9)out.push("Intensidade média (Z3). Se era para ser fácil, fica abaixo de "+Math.round(L*.89)+" bpm.");
+  else out.push("Esforço fácil, bom para a base aeróbia.")}
+ if(before.length>=3){const max=Math.max(...before.map(x=>x.min));if(a.min>max*1.3)out.push("Bem mais longo que o habitual (+"+Math.round(100*(a.min/max-1))+"% face ao maior em 6 semanas): sobe o volume aos poucos.")}
+ if(a.sport=="run"&&all.some(x=>x.sport=="bike"&&x.date==a.date))out.push("Bicicleta e corrida no mesmo dia: bom para o duatlo.");
+ if(a.sport=="bike"&&!a.hr)out.push("Sem FC registada: com o sensor dá para avaliar o esforço.");
+ if(a.sport=="swim"&&before.length){const gap=Math.round((day(a.date)-Math.max(...before.map(x=>+day(x.date))))/DAY);if(gap>10)out.push(gap+" dias sem nadar antes deste: tenta manter pelo menos 1 vez por semana.")}
+ return out.join(" ")}
+function xSaveNote(a,text){a.note=text;
+ if(typeof sb!="undefined")sb.from("activities").update({note:text||null}).eq("user_id",uid).eq("id",a.id).then(ok).catch(fail);
+ else if(typeof saveMonths=="function"&&!demo)saveMonths([a.date.slice(0,7)])}
+function xNote(box,a,all){const tip=xTip(a,all);if(tip)box.append(el("div","💡 "+tip,"mut"));
+ if(xEdit===a){const t=el("textarea");t.value=a.note||"";t.rows=3;t.maxLength=500;t.setAttribute("aria-label","Nota do treino");t.style.cssText="width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px";
+  const b=el("button","Guardar nota");b.onclick=()=>{if(!ready)return;xEdit=null;xSaveNote(a,t.value.trim());extras()};box.append(t,b)}
+ else{if(a.note)box.append(el("div","📝 "+a.note));const b=el("button",a.note?"Editar nota":"+ Nota");b.style.cssText="font-size:12px;padding:3px 8px;margin-top:4px";b.onclick=()=>{xEdit=a;extras()};box.append(b)}}
+/* tempos de edições anteriores, recolhidos a 28/12/2026 */
+const xHist=[["Abrantes · Duatlo Cross","25/01/2026",["Vencedor: 1:14:22 · vencedora: 1:34:46","Sprint em BTT: 4,8 km + 19,9 km + 2,7 km","Tempos do teu escalão: não encontrados"],"https://www.federacao-triatlo.pt/ftp2015/nacional-de-cross-amiciclo-de-grandola-e-sfraa-triatlo-vencem-duatlo-de-abrantes/"],
+ ["Arronches · Duatlo","15/02/2025",["Escalão 45-49: 3.º em 1:03:05 · 10.º em 1:08:13"],"https://noticiasdeagueda.sapo.pt/2025/02/20/atletas-do-dar-brilham-no-xvii-duatlo-de-arronches/"],
+ ["Grândola · Duatlo","22/04/2023",["Escalão 45-49 (22 atletas): 1.º 54:42 · meio da tabela 1:02:52 · último 1:16:26","Sprint: 4,75 km + 19,8 km + 2,35 km"],"https://api-files.federacao-triatlo.pt/2023/events/20230422FTP001/20230422FTP001-002B-01.pdf"]];
+function xHistory(box){const s=xSec(box,"Provas: tempos de anos anteriores");for(const [n,d,lines,url] of xHist){const r=el("div");r.style.cssText="border-top:1px solid var(--line);padding:8px 0";r.append(el("b",n+" ("+d+")"));for(const l of lines)r.append(el("div",l,"mut"));const a=el("a","Ver fonte");a.href=url;a.target="_blank";a.rel="noopener";r.append(a);s.append(r)}
+ s.append(el("p","Os percursos mudam de ano para ano: usa os tempos só como referência.","mut"))}
 function xList(box){const s=xSec(box,"Atividades"),row=el("div",null,"row");
  for(const [v,n] of[["all","Todas"],["swim","Natação"],["bike","Ciclismo"],["run","Corrida"],["strength","Força"]]){const b=el("button",n,xListSport==v?"on":"");b.onclick=()=>{xListSport=v;xShow=30;extras()};row.append(b)}s.append(row);
  const l=done().filter(a=>xListSport=="all"||a.sport==xListSport).sort((a,b)=>b.date.localeCompare(a.date));if(!l.length){s.append(el("p","Sem atividades.","mut"));return}
- for(const a of l.slice(0,xShow)){const r=el("div",null,"race"),i=el("div"),name=el("b"),dot=el("i",null,"key");dot.style.background=xC[a.sport];name.append(dot,NAMES[a.sport]+(a.indoor?" (interior)":""));
+ const all=done();for(const a of l.slice(0,xShow)){const r=el("div",null,"race"),i=el("div"),name=el("b"),dot=el("i",null,"key");dot.style.background=xC[a.sport];name.append(dot,NAMES[a.sport]+(a.indoor?" (interior)":""));
   i.append(name,el("div",day(a.date).toLocaleDateString("pt-PT",{weekday:"short",day:"numeric",month:"short"})+(a.hr?" · FC "+a.hr:""),"mut"));
-  const v=el("div");v.style.textAlign="right";v.append(el("div",(a.km?xN(a.km,1)+" km · ":"")+dur(a.min)),el("div",a.km&&a.sport!="strength"?pace(a.sport,a.mov||a.min,a.km):"","mut"));r.append(i,v);s.append(r)}
+  const v=el("div");v.style.textAlign="right";v.append(el("div",(a.km?xN(a.km,1)+" km · ":"")+dur(a.min)),el("div",a.km&&a.sport!="strength"?pace(a.sport,a.mov||a.min,a.km):"","mut"));const n=el("div");n.style.flexBasis="100%";xNote(n,a,all);r.append(i,v,n);s.append(r)}
  if(l.length>xShow){const b=el("button","Ver mais ("+(l.length-xShow)+")");b.onclick=()=>{xShow+=30;extras()};s.append(b)}}
-function extras(){const top=$("xTop"),more=$("xMore");top.textContent="";more.textContent="";xHero(top);xSummary(top);xList(more);xForm(more);xLastWeeks(more);xPlan(more);xCalendar(more);xGalaxy(more);xMonths(more);xHighlights(more);xRecovery(more);xNav()}
+function extras(){const top=$("xTop"),more=$("xMore");top.textContent="";more.textContent="";xHero(top);xSummary(top);xList(more);xForm(more);xLastWeeks(more);xPlan(more);xCalendar(more);xGalaxy(more);xMonths(more);xHighlights(more);xRecovery(more);xHistory(more);xNav()}
