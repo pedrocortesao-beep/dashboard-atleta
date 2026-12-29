@@ -61,10 +61,11 @@ const BASE=[
 ["o5","2027-10-23","Ironman de Cascais","Média e longa distância","outras"]];
 let raceZone="perfil",racePast=false,raceMine=null,raceShow=6; /* raceMine: calendários escolhidos no perfil */
 function raceList(){const b=$("races");b.textContent="";const f=el("div",null,"row");f.style.margin="10px 0";
- for(const [k,n] of [["perfil","Do meu perfil"],["minhas","As minhas"],["todas","Todas"]]){const x=el("button",n,raceZone==k?"on":"");x.type="button";x.setAttribute("aria-pressed",raceZone==k);x.onclick=()=>{raceZone=k;raceShow=6;raceList()};f.append(x)}b.append(f);
+ for(const [k,n] of [["perfil","Calendário"],["minhas","Vou / Talvez"]]){const x=el("button",n,raceZone==k?"on":"");x.type="button";x.setAttribute("aria-pressed",raceZone==k);x.onclick=()=>{raceZone=k;raceShow=6;raceList()};f.append(x)}b.append(f);
+ if(raceZone=="perfil")b.append(el("p","A mostrar: "+(raceMine?raceMine():Object.keys(ZONES)).map(k=>ZONES[k]).join(", ")+". Muda em Perfil → Que provas queres ver.","mut"));
  const left=r=>Math.round((day(r[1])-today())/DAY),mine=r=>choices[r[0]]=="vou"||choices[r[0]]=="talvez"||!r[4];
  const z=raceMine?raceMine():Object.keys(ZONES),l=races().filter(r=>raceZone=="todas"||(raceZone=="minhas"?mine(r):raceZone=="perfil"?mine(r)||z.includes(r[4]):r[4]==raceZone)),past=l.filter(r=>left(r)<0);let month="";
- const show=racePast?l:l.filter(r=>left(r)>=0);if(!show.length)b.append(el("p",raceZone=="minhas"?"Ainda não marcaste nenhuma prova com Vou ou Talvez.":"Sem provas futuras nesta zona.","mut"));
+ const show=racePast?l:l.filter(r=>left(r)>=0);if(!show.length)b.append(el("p",raceZone=="minhas"?"Ainda não marcaste nenhuma prova. No Calendário, toca em Vou ou Talvez.":"Sem provas futuras nesta zona.","mut"));
  for(const r of show.slice(0,raceShow)){const m=day(r[1]).toLocaleDateString("pt-PT",{month:"long",year:"numeric"});if(m!=month){month=m;const h=el("h3",m[0].toUpperCase()+m.slice(1));h.style.cssText="font-size:14px;margin:16px 0 6px";b.append(h)}
   const row=el("div",null,"race"),info=el("div"),n=left(r);info.style.flex="1 1 210px";
   info.append(el("b",r[2]),el("div",day(r[1]).toLocaleDateString("pt-PT",{weekday:"short",day:"numeric",month:"short"})+" · "+(n>1?"faltam "+n+" dias":n==1?"é amanhã":n==0?"é hoje":"já passou")+(r[3]?" · "+r[3]:""),"mut"));const bt=el("div",null,"row");

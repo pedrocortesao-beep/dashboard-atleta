@@ -1,7 +1,7 @@
 /* Número de licença e leitura do próprio resultado num PDF de classificação. O PDF é lido no telemóvel e não é enviado. */
 (function(){const sec=el("section"),box=el("div");sec.append(el("h2","Ler um resultado de um PDF"),box);$("app").append(sec);
  /* a licença vive no Perfil, sempre à vista; nas Provas fica um atalho */
- const card=el("section"),go=el("button"),top=el("section");card.append(el("h2","Licença federativa"));$("app").append(card);go.type="button";top.append(el("h2","A minha licença"),go);$("app").append(top);
+ const card=el("section"),go=el("button"),top=el("section");card.append(el("h2","Licença federativa"));$("app").append(card);go.type="button";top.className="wide";top.append(el("h2","A minha licença"),go);$("app").append(top);
  go.onclick=()=>{$("xbar")&&[...$("xbar").querySelectorAll("button")].find(b=>b.textContent.includes("Perfil")).click();scrollTo(0,0);lic.focus()};
  const label=()=>go.textContent=lic.value?"Licença "+lic.value+" · alterar":"Pôr o número de licença";
  const lic=el("input"),file=el("input"),msg=el("p",null,"mut"),out=el("div");let forUid=null,typed=false;
