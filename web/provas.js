@@ -59,11 +59,11 @@ const BASE=[
 ["o3","2027-09-11","Triatlo de Lisboa (11–12 set)","Várias distâncias","outras"],
 ["o4","2027-09-19","Triatlo de Sines","Média distância","outras"],
 ["o5","2027-10-23","Ironman de Cascais","Média e longa distância","outras"]];
-let raceZone="nac",racePast=false;
+let raceZone="perfil",racePast=false,raceMine=null; /* raceMine: calendários escolhidos no perfil */
 function raceList(){const b=$("races");b.textContent="";const f=el("div",null,"row");f.style.margin="10px 0";
- for(const [k,n] of [["minhas","As minhas"],...Object.entries(ZONES),["todas","Todas"]]){const x=el("button",n,raceZone==k?"on":"");x.type="button";x.setAttribute("aria-pressed",raceZone==k);x.onclick=()=>{raceZone=k;raceList()};f.append(x)}b.append(f);
+ for(const [k,n] of [["perfil","Do meu perfil"],["minhas","As minhas"],...Object.entries(ZONES),["todas","Todas"]]){const x=el("button",n,raceZone==k?"on":"");x.type="button";x.setAttribute("aria-pressed",raceZone==k);x.onclick=()=>{raceZone=k;raceList()};f.append(x)}b.append(f);
  const left=r=>Math.round((day(r[1])-today())/DAY),mine=r=>choices[r[0]]=="vou"||choices[r[0]]=="talvez"||!r[4];
- const l=races().filter(r=>raceZone=="todas"||(raceZone=="minhas"?mine(r):r[4]==raceZone)),past=l.filter(r=>left(r)<0);let month="";
+ const z=raceMine?raceMine():Object.keys(ZONES),l=races().filter(r=>raceZone=="todas"||(raceZone=="minhas"?mine(r):raceZone=="perfil"?mine(r)||z.includes(r[4]):r[4]==raceZone)),past=l.filter(r=>left(r)<0);let month="";
  const show=racePast?l:l.filter(r=>left(r)>=0);if(!show.length)b.append(el("p",raceZone=="minhas"?"Ainda não marcaste nenhuma prova com Vou ou Talvez.":"Sem provas futuras nesta zona.","mut"));
  for(const r of show){const m=day(r[1]).toLocaleDateString("pt-PT",{month:"long",year:"numeric"});if(m!=month){month=m;const h=el("h3",m[0].toUpperCase()+m.slice(1));h.style.cssText="font-size:14px;margin:16px 0 6px";b.append(h)}
   const row=el("div",null,"race"),info=el("div"),n=left(r);info.style.flex="1 1 210px";

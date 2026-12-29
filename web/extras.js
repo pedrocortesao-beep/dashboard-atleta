@@ -25,8 +25,9 @@ function xSeries(){const d=done(),first=d.length?Math.max(...d.map(age)):0,out=[
 function xHero(box){const r=races().find(x=>choices[x[0]]=="vou"&&day(x[1])>=today()),s=el("section",null,"hero");box.append(s);
  if(!r){s.append(el("h2","Prova alvo"),el("p","Marca \"Vou\" numa prova para veres a contagem decrescente.","mut"));return}
  const n=Math.round((day(r[1])-today())/DAY),d=done(),first=d.length?Math.max(...d.map(age)):0,row=el("div",null,"row");row.style.gap="28px";
- for(const [v,l] of[[String(n),"dias"],[xN(n/7,1),"semanas"]]){const c=el("div");c.append(el("div",v,"huge"),el("div",l,"mut"));row.append(c)}
+ for(const [v,l] of[[String(n),n==1?"dia":"dias"]]){const c=el("div");c.append(el("div",v,"huge"),el("div",l,"mut"));row.append(c)}
  const bar=el("div",null,"bar"),fill=el("i");fill.style.width=(first+n?100*first/(first+n):0)+"%";bar.append(fill);
+ if(n>=7){const k=Math.floor(n/7),m=n%7,c=el("div",null,"mut");c.style.alignSelf="center";c.textContent=k+(k==1?" semana":" semanas")+(m?" e "+m+(m==1?" dia":" dias"):"");row.append(c)}
  s.append(el("h2",r[2]),el("div",day(r[1]).toLocaleDateString("pt-PT")+(r[3]?" · "+r[3]:""),"mut"),row,bar,el("div","Barra: treino já registado face ao tempo até à prova.","mut"))}
 function xSummary(box){const s=xSec(box,"Resumo"),row=el("div",null,"row");
  for(const [v,l] of[[4,"4 semanas"],[8,"8 semanas"],[26,"6 meses"]]){const b=el("button",l,xWeeks==v?"on":"");b.onclick=()=>{xWeeks=v;extras()};row.append(b)}
@@ -147,9 +148,10 @@ function xNote(box,a,all){const tip=xTip(a,all);if(tip)box.append(el("div","💡
   const b=el("button","Guardar nota");b.onclick=()=>{if(!ready)return;xEdit=null;xSaveNote(a,t.value.trim());extras()};box.append(t,b)}
  else{if(a.note)box.append(el("div","📝 "+a.note));const b=el("button",a.note?"Editar nota":"+ Nota");b.style.cssText="font-size:12px;padding:3px 8px;margin-top:4px";b.onclick=()=>{xEdit=a;extras()};box.append(b)}}
 /* tempos de edições anteriores, recolhidos a 28/12/2026 */
-const xHist=[["Abrantes · Duatlo Cross","25/01/2026",["Vencedor: 1:14:22 · vencedora: 1:34:46","Sprint em BTT: 4,8 km + 19,9 km + 2,7 km","Tempos do teu escalão: não encontrados"],"https://www.federacao-triatlo.pt/ftp2015/nacional-de-cross-amiciclo-de-grandola-e-sfraa-triatlo-vencem-duatlo-de-abrantes/"],
- ["Arronches · Duatlo","15/02/2025",["Escalão 45-49: 3.º em 1:03:05 · 10.º em 1:08:13","Houve edição mais recente, a 14/02/2026, com tempos por juntar"],"https://noticiasdeagueda.sapo.pt/2025/02/20/atletas-do-dar-brilham-no-xvii-duatlo-de-arronches/"],
- ["Grândola · Duatlo","22/04/2023",["Escalão 45-49 (22 atletas): 1.º 54:42 · meio da tabela 1:02:52 · último 1:16:26","Sprint: 4,75 km + 19,8 km + 2,35 km","Houve edições mais recentes, a última a 01/03/2026, com tempos por juntar"],"https://api-files.federacao-triatlo.pt/2023/events/20230422FTP001/20230422FTP001-002B-01.pdf"]];
+const xHist=[["Abrantes · Duatlo Cross","25/01/2026",["2026: vencedor 1:14:22 · vencedora 1:34:46","Sprint em BTT: 4,8 km + 19,9 km + 2,7 km"],"https://www.federacao-triatlo.pt/ftp2015/nacional-de-cross-amiciclo-de-grandola-e-sfraa-triatlo-vencem-duatlo-de-abrantes/"],
+ ["Arronches · Duatlo","14/02/2026",["2026: vencedor 55:08","2025, escalão 45-49: 3.º em 1:03:05 · 10.º em 1:08:13"],"https://www.federacao-triatlo.pt/ftp2015/sporting-cp-e-amorense-vencem-duatlo-de-arronches/"],
+ ["Santo André · Triatlo","08/03/2026",["2026: vencedor 55:15 · vencedora 1:05:17"],"https://sapo.pt/artigo/sporting-e-outsystems-olimpico-de-oeiras-venceram-o-triatlo-de-santo-andre-69aeae3746e912c62d1efe39"],
+ ["Grândola · Duatlo","01/03/2026",["2026: vencedor 55:02 · vencedora 1:02:50","2023, escalão 45-49 (22 atletas): 1.º 54:42 · meio da tabela 1:02:52 · último 1:16:26"],"https://www.cm-grandola.pt/noticia-73/dinis-ferreira-e-mariana-vargem-sagram-se-campeoes-nacionais-de-duatlo-sprint-em-grandola"]];
 /* resultados do próprio utilizador: tabela "results" (site) ou perfil guardado (painel) */
 let xMine=null;
 const xResults=()=>typeof sb!="undefined"?(xMine||[]):(profile.results||[]);

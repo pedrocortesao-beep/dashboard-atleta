@@ -29,6 +29,7 @@ alter table activities add column if not exists max_hr int, add column if not ex
 alter table daily add column if not exists weight numeric;
 alter table races add column if not exists priority text;
 alter table settings add column if not exists gear jsonb, add column if not exists tests jsonb;
+alter table settings add column if not exists race_zones jsonb;
 alter table settings add column if not exists goal text, add column if not exists train_days int, add column if not exists session_min int, add column if not exists injuries text;
 
 -- Colunas juntas depois da primeira versão

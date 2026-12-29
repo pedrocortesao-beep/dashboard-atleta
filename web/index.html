@@ -34,7 +34,7 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px
 <section><h2>Último treino: foi o ajustado?</h2><div id="last"></div></section>
 <section><h2>Próximo treino sugerido</h2><div id="next"></div></section>
 <section><h2>Propostas de corrida</h2><div id="prop"></div></section>
-<section><h2>Forma e previsão</h2><div id="cForm"></div><p id="fc"></p></section>
+<section><h2>Forma física e cansaço (gráfico)</h2><div id="cForm"></div><p id="fc"></p></section>
 <section><h2>Evolução na corrida</h2><div id="cRun"></div><p class="mut" id="pred"></p><div id="cVo2"></div></section>
 <section><h2>Horas por semana (12 semanas)</h2>
 <div class="row mut"><span><i class="key" style="background:var(--swim)"></i>Natação</span><span><i class="key" style="background:var(--bike)"></i>Ciclismo</span><span><i class="key" style="background:var(--run)"></i>Corrida</span></div>
@@ -142,5 +142,7 @@ $("radd").onclick=()=>{if(!ready||!$("rn").value||!$("rd").value)return;const r=
 <script src="conta.js"></script>
 <script src="alertas.js"></script>
 <script src="mais2.js"></script>
+<script src="previsao.js"></script>
+<script src="provas2.js"></script>
 <script>sb.auth.getSession().then(({data})=>session(data.session)).catch(fail);</script>
 </body></html>

@@ -2,9 +2,9 @@
 /* [título, separador, ordem, fechado] · separador vazio: bloco escondido por repetir outro */
 const oMap=[
  [/^É a semana da prova/,"inicio",2],[/^Alertas$/,"inicio",2],[/^Hoje: forte/,"inicio",5],[/^Treino de hoje/,"inicio",5],[/^Como te sentes/,"inicio",6,1],[/^(O foco desta|A época 2027 começa)/,"inicio",7],
- [/^Prontidão/,"inicio",3],[/^Horas por semana/,"inicio",4],[/^Evolução$/,"inicio",9],[/^Resumo$/,"inicio",10],
+ [/^Prontidão/,"inicio",8,1],[/^A tua forma/,"forma",0],[/^Que provas queres/,"perfil",2,1],[/^Horas por semana/,"inicio",4],[/^Previsão: para onde/,"inicio",5],[/^Evolução$/,"inicio",9],[/^Resumo$/,"inicio",10],
  [/^Último treino/,"ativ",1],[/^Atividades/,"ativ",2],[/^Todos os dias/,"ativ",3],[/^Horas por mês/,"ativ",4],[/^Records/,"ativ",5,1],[/^Registar treino/,"ativ",2,1],[/^O teu ano/,"ativ",3,1],[/^Alimentação na prova/,"provas",2,1],[/^Sapatilhas/,"ativ",6,1],[/^Cadência/,"ativ",7,1],[/^Galáxia/,"ativ",8,1],
- [/^O que os dados/,"forma",1],[/^Recuperação face/,"forma",2],[/^Sono/,"forma",3],[/^Evolução na corrida/,"forma",4],[/^Ritmo com/,"forma",5,1],[/^Intensidade da/,"forma",6,1],[/^(Bicicleta:|Natação:)/,"forma",7,1],[/^Evolução do peso/,"forma",8],[/^Forma e previsão/,"forma",9,1],[/^Testes e zonas/,"forma",10,1],
+ [/^O que os dados/,"forma",1,1],[/^Recuperação face/,"forma",2,1],[/^Sono/,"forma",3,1],[/^Evolução na corrida/,"forma",4,1],[/^Ritmo com/,"forma",5,1],[/^Intensidade da/,"forma",6,1],[/^(Bicicleta:|Natação:)/,"forma",7,1],[/^Evolução do peso/,"forma",8,1],[/^Forma física e/,"forma",9,1],[/^Testes e zonas/,"forma",10,1],
  [/^Próximo treino/,"plano",1],[/^Planeado/,"plano",2],[/^Balanço/,"plano",3],[/^Época 2027 semana/,"plano",5,1],[/^Época 2027$/,"plano",4],[/^Plano do/,"plano",6,1],[/^Propostas/,"plano",7,1],
  [/^Semana da prova/,"provas",1,1],[/^Previsão de tempo/,"provas",2],[/^Preparação para/,"provas",3,1],[/^Provas 2027/,"provas",4],[/^Provas: os teus/,"provas",5,1],[/^Provas: tempos/,"provas",6,1],
  [/^O atleta/,"perfil",1],[/^Objetivo/,"perfil",2],[/^Ligação/,"perfil",3],[/^O teu perfil/,"perfil",4,1],[/^Resumo para/,"perfil",5,1],[/^Instalar/,"perfil",6],[/^Cópia de segurança/,"perfil",7,1],[/^Conta e dados/,"perfil",8,1],[/^Escolhe uma palavra/,"inicio",0],
