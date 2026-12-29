@@ -59,15 +59,16 @@ const BASE=[
 ["o3","2027-09-11","Triatlo de Lisboa (11–12 set)","Várias distâncias","outras"],
 ["o4","2027-09-19","Triatlo de Sines","Média distância","outras"],
 ["o5","2027-10-23","Ironman de Cascais","Média e longa distância","outras"]];
-let raceZone="perfil",racePast=false,raceMine=null; /* raceMine: calendários escolhidos no perfil */
+let raceZone="perfil",racePast=false,raceMine=null,raceShow=6; /* raceMine: calendários escolhidos no perfil */
 function raceList(){const b=$("races");b.textContent="";const f=el("div",null,"row");f.style.margin="10px 0";
- for(const [k,n] of [["perfil","Do meu perfil"],["minhas","As minhas"],...Object.entries(ZONES),["todas","Todas"]]){const x=el("button",n,raceZone==k?"on":"");x.type="button";x.setAttribute("aria-pressed",raceZone==k);x.onclick=()=>{raceZone=k;raceList()};f.append(x)}b.append(f);
+ for(const [k,n] of [["perfil","Do meu perfil"],["minhas","As minhas"],["todas","Todas"]]){const x=el("button",n,raceZone==k?"on":"");x.type="button";x.setAttribute("aria-pressed",raceZone==k);x.onclick=()=>{raceZone=k;raceShow=6;raceList()};f.append(x)}b.append(f);
  const left=r=>Math.round((day(r[1])-today())/DAY),mine=r=>choices[r[0]]=="vou"||choices[r[0]]=="talvez"||!r[4];
  const z=raceMine?raceMine():Object.keys(ZONES),l=races().filter(r=>raceZone=="todas"||(raceZone=="minhas"?mine(r):raceZone=="perfil"?mine(r)||z.includes(r[4]):r[4]==raceZone)),past=l.filter(r=>left(r)<0);let month="";
  const show=racePast?l:l.filter(r=>left(r)>=0);if(!show.length)b.append(el("p",raceZone=="minhas"?"Ainda não marcaste nenhuma prova com Vou ou Talvez.":"Sem provas futuras nesta zona.","mut"));
- for(const r of show){const m=day(r[1]).toLocaleDateString("pt-PT",{month:"long",year:"numeric"});if(m!=month){month=m;const h=el("h3",m[0].toUpperCase()+m.slice(1));h.style.cssText="font-size:14px;margin:16px 0 6px";b.append(h)}
+ for(const r of show.slice(0,raceShow)){const m=day(r[1]).toLocaleDateString("pt-PT",{month:"long",year:"numeric"});if(m!=month){month=m;const h=el("h3",m[0].toUpperCase()+m.slice(1));h.style.cssText="font-size:14px;margin:16px 0 6px";b.append(h)}
   const row=el("div",null,"race"),info=el("div"),n=left(r);info.style.flex="1 1 210px";
   info.append(el("b",r[2]),el("div",day(r[1]).toLocaleDateString("pt-PT",{weekday:"short",day:"numeric",month:"short"})+" · "+(n>1?"faltam "+n+" dias":n==1?"é amanhã":n==0?"é hoje":"já passou")+(r[3]?" · "+r[3]:""),"mut"));const bt=el("div",null,"row");
   for(const [k,t] of [["vou","Vou"],["talvez","Talvez"],["nao","Não vou"]]){const x=el("button",t,choices[r[0]]==k?"on":"");x.type="button";x.setAttribute("aria-pressed",choices[r[0]]==k);x.onclick=()=>{if(!ready)return;choices[r[0]]==k?delete choices[r[0]]:choices[r[0]]=k;saveRace(r);render()};bt.append(x)}
-  if(typeof wFacts=="function")info.append(...wFacts(r));row.append(info,bt);b.append(row)}
+  if(typeof wFacts=="function"){const d=el("details");d.append(el("summary","Detalhes"),...wFacts(r));info.append(d)}row.append(info,bt);b.append(row)}
+ if(show.length>raceShow){const x=el("button","Ver mais provas ("+(show.length-raceShow)+")");x.type="button";x.style.marginTop="10px";x.onclick=()=>{raceShow+=10;raceList()};b.append(x)}
  if(past.length){const x=el("button",racePast?"Esconder provas passadas":"Ver provas passadas ("+past.length+")");x.type="button";x.style.marginTop="10px";x.onclick=()=>{racePast=!racePast;raceList()};b.append(x)}}
