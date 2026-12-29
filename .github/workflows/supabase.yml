@@ -42,5 +42,5 @@ jobs:
         run: |
           # cada função confirma a sessão de quem a chama
           for f in sincronizar ler-plano; do
-            supabase functions deploy "$f" --project-ref "${{ steps.projeto.outputs.ref }}" --use-api --no-verify-jwt
+            supabase functions deploy "$f" --project-ref "${{ steps.projeto.outputs.ref }}" --use-api --no-verify-jwt --yes
           done
