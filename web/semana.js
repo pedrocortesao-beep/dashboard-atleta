@@ -18,7 +18,7 @@ function wBox(label,key,st,id,count){const l=el("label"),c=el("input");c.type="c
  l.style.cssText="padding:6px 0;font-size:15px;color:var(--ink)";c.onchange=()=>{if(c.checked)st.done[key]=1;else delete st.done[key];wPut(id);count()};l.append(c,label);return l}
 function wRace(box){const r=aNext();if(!r)return;const n=Math.round((day(r[1])-today())/DAY),id=r[0],st=wGet(id);
  const s=xSec(box,n<=7?"É a semana da prova":"Semana da prova");s.append(el("div",r[2]+" · "+(n==0?"é hoje":n==1?"é amanhã":"faltam "+n+" dias"),"mut"));
- const sum_=el("div",null,"big");s.append(sum_);const keys=[];const count=()=>{const k=keys.filter(x=>st.done[x]).length;sum_.textContent=k+" de "+keys.length+" prontos"};
+ s.append(...wFacts(r));const sum_=el("div",null,"big");s.append(sum_);const keys=[];const count=()=>{const k=keys.filter(x=>st.done[x]).length;sum_.textContent=k+" de "+keys.length+" prontos"};
  const group=(title,items,open)=>{const d=el("details");d.open=open;d.style.cssText="border-top:1px solid var(--line);padding:8px 0";d.append(el("summary",title));for(const [key,node] of items){keys.push(key);d.append(node)}s.append(d);return d};
  group("Tarefas por dia",wTasks.map(([b,t])=>{const when=new Date(day(r[1]));when.setDate(when.getDate()-b);return["t"+b,wBox(xDm(when)+" · "+t,"t"+b,st,id,count)]}),n<=7);
  for(const [title,list] of wLists(r))group(title,list.map(x=>[title+":"+x,wBox(x,title+":"+x,st,id,count)]),false);
@@ -30,3 +30,21 @@ function wRace(box){const r=aNext();if(!r)return;const n=Math.round((day(r[1])-t
   for(const [b,t] of[...wSteps,[0,"Partida"]]){const x=el("div",null,"race");x.append(el("span",t),el("b",wClock(st.start,b)));list.append(x)}
   list.append(el("p","Margens sugeridas. Os horários de dorsais e de fecho da transição do regulamento mandam.","mut"))};
  time.onchange=()=>{st.start=time.value;wPut(id);draw()};const lb=el("label","Hora de partida");lb.append(time);s.append(h,lb,list);draw();count()}
+/* Por prova: escalão, última participação e provas jovens perto. */
+/* Só as provas jovens de 2027 confirmadas nos calendários da FTP a 28/12/2026. A lista está incompleta. */
+const wYouth=[["2027-01-17","Campeonato Litoral e Interior Centro Jovem (Abrantes)"],["2027-01-23","Campeonato Lisboa e Alto Alentejo Jovem (Amora)"],["2027-02-27","Campeonato Nacional Jovem, Cadetes e Juniores de Duatlo (Grândola)"]];
+function wAge(year){const b=pAth&&pAth.g&&pAth.g.birth_date;if(b)return{age:year-+b.slice(0,4),est:false};const a=+profile.age;return a?{age:a+year-today().getFullYear(),est:true}:null}
+/* grupos de idade de 5 anos, pela idade a 31 de dezembro do ano da prova */
+function wGroup(r){const y=+r[1].slice(0,4),a=wAge(y);if(!a||a.age<20)return"";const lo=a.age-a.age%5,note=a.est?"estimado pela idade do perfil":a.age+" anos a 31/12/"+y;return"Escalão "+lo+"-"+(lo+4)+" ("+note+")"}
+const wNorm=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+/* mesma prova: mesma modalidade, mesmo tipo (cross ou não) e o mesmo local ou nome, sem olhar ao número da edição */
+function wSame(r,name){const a=wNorm(r[2]),b=wNorm(name),kind=t=>(t.match(/duatlo|triatlo|aquatlo/)||[""])[0];
+ if(kind(a)!=kind(b)||/cross/.test(a)!=/cross/.test(b))return false;
+ const bare=t=>t.replace(/\([^)]*\)/g,"").replace(/\b[ivxl]+\b/g,"").replace(/\b(duatlo|triatlo|aquatlo|cross|de|do|da|dos|das|cidade)\b/g,"").replace(/[^a-z0-9]+/g," ").trim();
+ const place=r[4]&&r[3]?wNorm(r[3].split(" · ")[0]):"",keys=[bare(a),/sprint|campeonato|definir|media|classica|bmx|btt|distancias/.test(place)?"":place].filter(k=>k.length>3);
+ return keys.some(k=>b.includes(k))}
+function wLast(r){const l=xResults().filter(x=>x.date<iso(today())&&wSame(r,x.name)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+ return l?"Última vez: "+day(l.date).toLocaleDateString("pt-PT")+" · "+l.time+(l.position?" · "+l.position:""):"Nunca fizeste (sem resultado registado)"}
+function wNear(r){if(r[1].slice(0,4)!="2027")return"";const d=day(r[1]),l=wYouth.map(([date,n])=>({n,k:Math.round((day(date)-d)/DAY)})).filter(x=>Math.abs(x.k)<=1);
+ return l.length?l.map(x=>"Prova jovem "+(x.k==0?"no mesmo dia":x.k<0?"no dia anterior":"no dia seguinte")+": "+x.n).join(" · "):"Sem prova jovem confirmada na véspera, no dia ou no dia seguinte"}
+const wFacts=r=>[wGroup(r),wLast(r),wNear(r)].filter(Boolean).map(t=>el("div",t,"mut"));

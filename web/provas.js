@@ -69,5 +69,5 @@ function raceList(){const b=$("races");b.textContent="";const f=el("div",null,"r
   const row=el("div",null,"race"),info=el("div"),n=left(r);info.style.flex="1 1 210px";
   info.append(el("b",r[2]),el("div",day(r[1]).toLocaleDateString("pt-PT",{weekday:"short",day:"numeric",month:"short"})+" · "+(n>1?"faltam "+n+" dias":n==1?"é amanhã":n==0?"é hoje":"já passou")+(r[3]?" · "+r[3]:""),"mut"));const bt=el("div",null,"row");
   for(const [k,t] of [["vou","Vou"],["talvez","Talvez"],["nao","Não vou"]]){const x=el("button",t,choices[r[0]]==k?"on":"");x.type="button";x.setAttribute("aria-pressed",choices[r[0]]==k);x.onclick=()=>{if(!ready)return;choices[r[0]]==k?delete choices[r[0]]:choices[r[0]]=k;saveRace(r);render()};bt.append(x)}
-  row.append(info,bt);b.append(row)}
+  if(typeof wFacts=="function")info.append(...wFacts(r));row.append(info,bt);b.append(row)}
  if(past.length){const x=el("button",racePast?"Esconder provas passadas":"Ver provas passadas ("+past.length+")");x.type="button";x.style.marginTop="10px";x.onclick=()=>{racePast=!racePast;raceList()};b.append(x)}}
