@@ -49,4 +49,4 @@ function eSummary(){const m=(pAth&&pAth.m)||{},g=(pAth&&pAth.g)||{},L=[],add=(k,
 function eShare(box){const s=xSec(box,"Resumo para o Claude"),b=el("button","Copiar resumo"),msg=el("p",null,"mut"),t=el("textarea");t.rows=8;t.readOnly=true;t.hidden=true;t.style.cssText="width:100%;font:12px/1.4 monospace;color:var(--ink);background:var(--bg)";
  b.onclick=async()=>{t.value=eSummary();try{await navigator.clipboard.writeText(t.value);msg.textContent="Copiado. Cola numa conversa com o Claude."}catch(e){msg.textContent="Seleciona o texto e copia."}t.hidden=false};
  s.append(el("p","Junta perfil, objetivo, sensações, recuperação e treinos num texto. Tem dados de saúde: só o partilhes com quem quiseres.","mut"),b,msg,t)}
-function meSections(top){eLoad();eCheckin(top);eWeight(top);eCadence(top);eGoal(top);eShare(top);wRace(top);raceList();qSections(top)}
+function meSections(top){eLoad();eCheckin(top);eWeight(top);eCadence(top);eGoal(top);eShare(top);wRace(top);raceList();qSections(top);mSections(top)}
