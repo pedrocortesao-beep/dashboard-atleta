@@ -14,7 +14,9 @@ function eCheckin(top){const s=el("section");s.append(el("h2","Como te sentes ho
   const {error}=await sb.from("checkin").upsert(v,{onConflict:"user_id,date"});if(error){m.textContent=" Não foi possível guardar.";return}eCheck=[v,...eCheck.filter(x=>x.date!=v.date)];eSent=" Guardado.";render()};
  const row=el("div",null,"row");row.append(b,m);s.append(g,el("p"),row);if(eErr)s.append(el("p","Para guardar, falta correr de novo o schema.sql no Supabase.","mut"))}
 /* sinais subjetivos para o "forte ou leve?" */
-function eSignals(){const c=eToday(),o=[];if(!c)return o;if(c.pain)o.push([false,"Dores ou doença: "+c.pain]);if(c.fatigue)o.push([c.fatigue<4,"Cansaço que indicaste: "+c.fatigue+" em 5"]);if(c.work_stress>=4)o.push([false,"Stress no trabalho alto"]);return o}
+function eSignals(){const c=eToday(),o=[];
+ const pains=eCheck.filter(x=>x.pain&&age(x)<14).length;if(pains>=3)o.push([false,"Registaste dores ou doença em "+pains+" dias das últimas 2 semanas: fala com um médico ou fisioterapeuta"]);
+ if(!c)return o;if(c.pain)o.push([false,"Dores ou doença: "+c.pain]);if(c.fatigue)o.push([c.fatigue<4,"Cansaço que indicaste: "+c.fatigue+" em 5"]);if(c.work_stress>=4)o.push([false,"Stress no trabalho alto"]);return o}
 function eGoal(box){const s=xSec(box,"Objetivo e disponibilidade"),m=(pAth&&pAth.m)||{};if(!pAth){s.append(el("p","A carregar…","mut"));return}
  const goal=eInput("text",m.goal),days=eInput("number",m.train_days),min=eInput("number",m.session_min),inj=eInput("text",m.injuries,500);goal.placeholder="ex.: terminar o duatlo de Abrantes em 1h15";days.min=0;days.max=7;
  const g=el("div",null,"grid");g.append(eField("Objetivo principal",goal),eField("Dias por semana",days),eField("Minutos por sessão",min),eField("Lesões antigas",inj));

@@ -63,6 +63,7 @@ const hrMax=()=>+profile.hrmax||Math.round(208-.7*(+profile.age||40));
 function load(a){if(a.tss)return a.tss;const i=a.hr?Math.min(1.1,a.hr/(+profile.lthr||hrMax()*.87)):.7;return a.min/60*i*i*100}
 /* dados */
 let plan=[],daily=[],uid=null;
+const RECOVERY=location.hash.includes("type=recovery"); /* antes de o cliente limpar o endereço */
 const sb=supabase.createClient(DASHBOARD.url,DASHBOARD.key);
 const ok=r=>{if(r.error)throw r.error;return r.data};
 const fail=()=>{$("status").textContent="Não foi possível ler ou guardar. Verifica a ligação e tenta de novo."};
@@ -138,5 +139,7 @@ $("radd").onclick=()=>{if(!ready||!$("rn").value||!$("rd").value)return;const r=
 <script src="analise.js"></script>
 <script src="garmin.js"></script>
 <script src="arrumar.js"></script>
+<script src="conta.js"></script>
+<script src="alertas.js"></script>
 <script>sb.auth.getSession().then(({data})=>session(data.session)).catch(fail);</script>
 </body></html>
