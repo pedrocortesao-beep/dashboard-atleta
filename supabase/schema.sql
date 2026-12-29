@@ -27,6 +27,7 @@ create table if not exists checkin(user_id uuid not null default auth.uid() refe
  date date not null, fatigue int, work_stress int, pain text, note text, primary key(user_id,date));
 alter table activities add column if not exists max_hr int, add column if not exists power numeric, add column if not exists cadence numeric;
 alter table daily add column if not exists weight numeric;
+alter table races add column if not exists priority text;
 alter table settings add column if not exists goal text, add column if not exists train_days int, add column if not exists session_min int, add column if not exists injuries text;
 
 -- Colunas juntas depois da primeira versão
