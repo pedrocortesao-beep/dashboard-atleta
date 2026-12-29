@@ -3,6 +3,14 @@
 Garmin → GitHub Actions (2x por dia) → Supabase → a tua página, com login.
 Precisas de um computador para a instalação.
 
+## Atualizações automáticas do Supabase
+1. supabase.com → foto de perfil → Account preferences → Access Tokens → gera uma chave.
+2. GitHub → Settings → Secrets and variables → Actions → New repository secret:
+   nome `SUPABASE_ACCESS_TOKEN`, valor = essa chave. **Não a escrevas em mais lado nenhum.**
+3. Actions → Atualizar Supabase → Run workflow.
+
+A partir daí, cada alteração em `supabase/` é aplicada sozinha.
+
 ## 1. Supabase
 1. Cria um projeto em supabase.com (plano gratuito, região na Europa).
 2. SQL Editor: cola o conteúdo de `supabase/schema.sql` e carrega em Run.
