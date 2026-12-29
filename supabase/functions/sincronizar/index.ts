@@ -145,7 +145,8 @@ Deno.serve(async (req: Request) => {
     if (!k) return reply({ error: "Guarda primeiro a tua chave do Garmin, no Perfil." });
     if (k.last_sync && Date.now() - Date.parse(k.last_sync) < 12e4) return reply({ error: "Acabaste de sincronizar. Espera 2 minutos." });
     try {
-      const out = await sync(user, k.api_key, k.last_sync ? 14 : 180);
+      const full = (await req.json().catch(() => ({})))?.full === true;
+      const out = await sync(user, k.api_key, k.last_sync && !full ? 14 : 180);
       await db("PATCH", path, { last_sync: new Date().toISOString(), last_error: null });
       return reply(out);
     } catch (e) {
