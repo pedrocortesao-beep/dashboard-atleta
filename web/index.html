@@ -75,7 +75,7 @@ async function load_(){const from=iso(new Date(Date.now()-200*DAY));
  choices=Object.fromEntries(r.filter(x=>x.choice).map(x=>[x.id,x.choice]));
  if(s[0])profile={age:s[0].age,hrmax:s[0].hrmax||"",lthr:s[0].lthr||"",tpace:s[0].tpace||""};
  $("age").value=profile.age;$("hrmax").value=profile.hrmax;$("lthr").value=profile.lthr||"";$("tpace").value=profile.tpace||"";
- const last=acts.length?acts[acts.length-1].date:"–";$("status").textContent="Último treino sincronizado: "+last;ready=true;render()}
+ const last=acts.length?day(acts[acts.length-1].date).toLocaleDateString("pt-PT"):"–";$("status").textContent="Último treino sincronizado: "+last;ready=true;render()}
 async function session(s){uid=s&&s.user.id;$("login").hidden=!!uid;$("app").hidden=!uid;if(!uid){$("status").textContent="Inicia sessão para veres os teus dados.";return}garmin();try{await load_()}catch(e){fail()}}
 function saveState(){sb.from("settings").upsert({user_id:uid,age:+profile.age||40,hrmax:+profile.hrmax||null,lthr:+profile.lthr||null,tpace:+profile.tpace||null}).then(ok).catch(fail)}
 function saveRace(r){sb.from("races").upsert({user_id:uid,id:r[0],date:r[1],name:r[2],info:r[3],choice:choices[r[0]]||null},{onConflict:"user_id,id"}).then(ok).catch(fail)}
