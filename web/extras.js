@@ -74,11 +74,11 @@ function xLastWeeks(box){const s=xSec(box,"Últimas 8 semanas"),g=el("div",null,
   c.append(el("div",xDm(a0),"mut"),el("div",xN(sum(l,a=>a.min)/60,1)+" h","big"),b,el("div","carga "+xN(sum(l,load)),"mut"));g.append(c)}
  s.append(xKey([["Natação",xC.swim],["Ciclismo",xC.bike],["Corrida",xC.run],["Força",xC.strength]]),g)}
 function xPlan(box){const mon=today();mon.setDate(mon.getDate()-(mon.getDay()+6)%7);const end=new Date(mon);end.setDate(end.getDate()+7);
- const l=plan.filter(x=>day(x.date)>=mon&&day(x.date)<end).sort((a,b)=>a.date.localeCompare(b.date));if(!l.length)return;const s=xSec(box,"Planeado × realizado (esta semana)");let pm=0,dm=0;
- for(const x of l){const got=done().filter(a=>a.date==x.date&&(a.sport==x.sport||x.sport=="brick"&&["bike","run"].includes(a.sport))),m=sum(got,a=>a.min);if(!x.skip){pm+=x.min;dm+=m}
-  const state=x.skip?"Não vais fazer":m?(m>x.min*1.15?"▲ Acima":m<x.min*.85?"▼ Abaixo":"✓ Feito"):day(x.date)<today()?"✕ Falhado":"Por fazer",r=el("div",null,"race"),i=el("div");
-  i.append(el("b",day(x.date).toLocaleDateString("pt-PT",{weekday:"short",day:"numeric"})+" · "+(x.title||NAMES[x.sport])),el("div",(m?dur(m)+" de ":"")+dur(x.min),"mut"));r.append(i,el("span",state));s.append(r)}
- s.append(xBarRow("Semana",pm?Math.min(1,dm/pm):0,"var(--bike)",dur(dm)+" de "+dur(pm)))}
+ const l=plan.filter(x=>day(x.date)>=mon&&day(x.date)<end).sort((a,b)=>a.date.localeCompare(b.date));if(!l.length)return;const s=xSec(box,"Planeado × realizado (esta semana)");let pm=0,dm=0,sp=0,sd=0;
+ for(const x of l){const got=done().filter(a=>a.date==x.date&&(a.sport==x.sport||x.sport=="brick"&&["bike","run"].includes(a.sport))),m=sum(got,a=>a.min),c=planDone(x,got);if(!x.skip){pm+=x.min;dm+=m;if(planM(x)){sp+=planM(x);sd+=Math.round(sum(got,a=>a.km)*1000)}}
+  const state=x.skip?"Não vais fazer":m?(c.r>1.15?"▲ Acima":c.r<.85?"▼ Abaixo":"✓ Feito"):day(x.date)<today()?"✕ Falhado":"Por fazer",r=el("div",null,"race"),i=el("div");
+  i.append(el("b",day(x.date).toLocaleDateString("pt-PT",{weekday:"short",day:"numeric"})+" · "+(x.title||NAMES[x.sport])),el("div",c.txt,"mut"));r.append(i,el("span",state));s.append(r)}
+ s.append(xBarRow("Semana",pm?Math.min(1,dm/pm):0,"var(--bike)",dur(dm)+" de "+dur(pm)));if(sp)s.append(xBarRow("Natação (metros)",Math.min(1,sd/sp),"var(--swim)",sd+" de "+sp+" m"))}
 function xRecovery(box){const s=xSec(box,"Sono e recuperação"),days=[...Array(14)].map((_,i)=>iso(xBack(13-i))),by=Object.fromEntries(xDaily().map(x=>[x.date,x])),labels=days.map(d=>xDm(day(d))),get=(d,k)=>+(by[d]||{})[k]||0;
  const has=k=>days.some(d=>get(d,k));let any=false;
  const chart=(title,keys,names,colors,fmt)=>{if(!has(keys[0]))return;any=true;s.append(el("h2",title));if(keys.length>1)s.append(xKey(names.map((n,i)=>[n,colors[i]])));
@@ -120,12 +120,10 @@ function xHighlights(box){const d=done();if(!d.length)return;const s=xSec(box,"D
  [["Data","km","Tempo","Ritmo"],...runs.map(a=>[day(a.date).toLocaleDateString("pt-PT"),xN(a.km,1),dur(a.min),pace("run",a.min,a.km)])].forEach((r,i)=>{const tr=el("tr");r.forEach(c=>tr.append(el(i?"td":"th",c)));t.append(tr)});s.append(t)}
 /* barra de separadores no fundo */
 let xTab="inicio",xShow=30,xListSport="all";
-const xTabs=[["inicio","Início","M3 11l9-8 9 8M5 10v10h14V10"],["ativ","Atividades","M3 12h4l3-8 4 16 3-8h4"],["forma","Forma","M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"],["plano","Plano","M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"],["provas","Provas","M5 21V4h13l-3 4 3 4H5"],["perfil","Perfil","M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"]];
-const xWhere=[["ativ",/^(Records|Sapatilhas|Cadência|Atividades|Todos os dias|Galáxia|Destaques|Últimas 8|Horas por mês)/],["forma",/^(Testes e zonas|Bicicleta:|Natação:|Evolução do peso|Ritmo com|Intensidade da|Prontidão|Recuperação|Sono|Forma e|Evolução na|Horas por semana)/],["plano",/^(Balanço|Época|Planeado|Plano do|Propostas)/],["provas",/^(Previsão de tempo|Provas|Semana da prova)/],["perfil",/^(O atleta|Objetivo|Resumo para|Instalar|Importar|O teu perfil|Ligação)/]];
+const xTabs=[["inicio","Hoje","M3 11l9-8 9 8M5 10v10h14V10"],["treino","Treino","M3 12h4l3-8 4 16 3-8h4"],["prova","Prova","M5 21V4h13l-3 4 3 4H5"],["mais","Mais","M4 6h16M4 12h16M4 18h16"]];
 function xNav(){const main=$("xTop").parentNode;
  if(!$("xbar")){const st=el("style",".off{display:none!important}body{padding-bottom:76px}#xbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom));z-index:9}#xbar button{flex:1;max-width:110px;min-width:0;border:0;background:none;padding:4px 0;font-size:11px;color:var(--mut)}#xbar button.on{background:var(--line);color:var(--ink)}#xbar svg{width:22px;height:22px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}");document.head.append(st);
   const bar=el("nav");bar.id="xbar";for(const [k,n,p] of xTabs){const b=el("button");b.type="button";b.dataset.k=k;b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+p+'"/></svg>';b.append(n);b.onclick=()=>{xTab=k;xNav();scrollTo(0,0)};bar.append(b)}main.append(bar)}
- for(const s of main.querySelectorAll("section")){if(s.id=="login")continue;const h=s.querySelector("h2"),t=h?h.textContent:"",m=s.classList.contains("hero")?null:xWhere.find(w=>w[1].test(t));s.classList.toggle("off",(m?m[0]:"inicio")!=xTab)}
  for(const b of $("xbar").children){b.className=b.dataset.k==xTab?"on":"";b.setAttribute("aria-current",b.dataset.k==xTab?"page":"false")}}
 /* sugestões e notas por treino */
 let xEdit=null;

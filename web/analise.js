@@ -41,7 +41,7 @@ function aInsights(){const o=[],h=aRunsHard(),d=done(),e=aEasy();
  return o.sort((a,b)=>b[0]-a[0])}
 function aWeeks(n){const mon=today();mon.setDate(mon.getDate()-(mon.getDay()+6)%7);return[...Array(n)].map((_,i)=>{const a=new Date(mon);a.setDate(a.getDate()-7*(n-i));const b=new Date(a);b.setDate(b.getDate()+7);return sum(done().filter(x=>day(x.date)>=a&&day(x.date)<b),x=>x.min)/60})}
 let aAll=false;
-function aSays(box){const l=aInsights(),s=xSec(box,"O que os dados dizem");if(!+profile.lthr)s.append(el("p","⚠ Falta a tua FC no limiar, no Perfil. Até lá uso "+LT()+" bpm, e as zonas podem estar erradas.","mut"));
+function aSays(box){const l=aInsights(),s=xSec(box,"O que os dados dizem");if(!+profile.lthr)s.append(el("p","⚠ Falta a tua FC no limiar, em Mais → O teu perfil. Até lá uso "+LT()+" bpm, e as zonas podem estar erradas.","mut"));
  if(!l.length){s.append(el("p","Ainda não há dados suficientes para conclusões.","mut"));return}
  for(const [,t,why,act] of aAll?l:l.slice(0,3)){const r=el("div");r.style.cssText="border-top:1px solid var(--line);padding:10px 0";r.append(el("b",t),el("div",why,"mut"),el("div","→ "+act));s.append(r)}
  if(l.length>3){const b=el("button",aAll?"Ver só as principais":"Ver mais "+(l.length-3));b.onclick=()=>{aAll=!aAll;extras()};s.append(b)}}
@@ -51,7 +51,8 @@ function aDist(r){const t=(r[2]+" "+(r[3]||"")).toLowerCase(),du=/duatlo/.test(t
  if(aq)return/sprint/.test(t)?{swim:.75,run:5}:null;
  if(/super sprint/.test(t))return du?null:{swim:.3,bike:8,run:2};if(/t100/.test(t))return{swim:2,bike:80,run:18};
  if(/standard/.test(t))return du?{run:15,bike:40}:{swim:1.5,bike:40,run:10};if(/sprint/.test(t))return du?{run:7.5,bike:20}:{swim:.75,bike:20,run:5};return null}
-function aRace(box){const r=aNext();if(!r)return;const s=xSec(box,"Preparação para a prova"),D=aDist(r),n=Math.round((day(r[1])-today())/DAY),d=done(),rows=[];
+function aRace(box){const r=aNext(),s=xSec(box,"Antes da próxima prova");if(!r){s.append(el("p","Marca «Vou» numa prova, mais abaixo, para veres o que falta preparar.","mut"));return}
+ const D=aDist(r),n=Math.round((day(r[1])-today())/DAY),d=done(),rows=[];
  s.append(el("div",r[2]+" · faltam "+n+" dias","mut"));
  const best=k=>Math.max(0,...d.filter(a=>a.sport==k&&age(a)<42).map(a=>a.km));
  if(D)for(const [k,name,f] of[["swim","Natação",1],["bike","Bicicleta",1],["run","Corrida",1]])if(D[k]){const b=best(k);rows.push([b>=D[k]*f,name+": o mais longo em 6 semanas foi "+xN(b,1)+" km",(k=="run"&&/duatlo/i.test(r[2])?"a prova soma cerca de ":"a prova tem ")+xN(D[k],D[k]%1?D[k]<1?2:1:0)+" km"])}
@@ -59,6 +60,9 @@ function aRace(box){const r=aNext();if(!r)return;const s=xSec(box,"Preparação 
  if(!/aquatlo/i.test(r[2]))rows.push([days>=2,days+(days==1?" dia":" dias")+" com bicicleta e corrida em 4 semanas","aponta para pelo menos 2, para treinar a transição"]);
  const hard=d.filter(a=>aHard(a)&&age(a)<21).length;rows.push([hard>=2&&hard<=6,hard+(hard==1?" treino intenso":" treinos intensos")+" em 3 semanas","1 a 2 por semana chegam"]);
  const w=aWeeks(4);rows.push([w.every(x=>x>=2.5),"Volume das últimas 4 semanas: "+w.map(x=>xN(x,1)).join(" · ")+" h","sem semanas quase vazias"]);
+ const sl=daily.filter(x=>x.sleep_h!=null&&age(x)>=0&&age(x)<3).map(x=>+x.sleep_h);if(sl.length>=2)rows.unshift([aAvg(sl)>=7,"Sono: "+xN(aAvg(sl),1)+" h por noite nos últimos dias","chegar descansado conta tanto como o último treino"]);
+ const ck=eCheck.filter(x=>age(x)>=0&&age(x)<7),sore=ck.some(x=>x.pain);rows.unshift(ck.length?[!sore,sore?"Registaste dores ou doença esta semana":"Sem dores registadas esta semana","com febre ou dor forte não compitas, e fala com um médico"]:[false,"Sem registo de como te sentes esta semana","preenche no separador Hoje"]);
+ if(n<=14){const x=xSeries();if(x.first>=28){const t=x.out.at(-1).ctl-x.out.at(-1).atl;rows.unshift([t>-10,"Cansaço: "+(t>5?"estás fresco":t>-10?"normal":"ainda acumulado"),"nos dias antes da prova o objetivo é chegar fresco"])}}
  for(const [good,a,b] of rows){const x=el("div");x.style.cssText="border-top:1px solid var(--line);padding:8px 0";x.append(el("div",(good?"✓ ":"⚠ ")+a),el("div",b,"mut"));s.append(x)}
  s.append(el("p",n<=7?"Última semana: corta o volume para cerca de metade e mantém só acelerações curtas.":n<=14?"A partir de "+n+" dias da prova já não se ganha forma nova: mantém a intensidade e começa a reduzir o volume.":"Ainda há tempo para trabalhar o que está em falta. Reduz o volume nos últimos 7 a 10 dias."),
   el("p",(D?"Distâncias habituais deste formato; confirma no regulamento. ":"")+"Isto complementa o plano do treinador, não o substitui.","mut"))}

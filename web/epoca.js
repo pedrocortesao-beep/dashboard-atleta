@@ -49,7 +49,7 @@ function qIcs(){const esc=t=>String(t).replace(/[\\;,]/g,m=>"\\"+m).replace(/\n/
  for(const r of qRaces())L.push("BEGIN:VEVENT","UID:"+r[0]+"-2027@dashboard-atleta","DTSTAMP:"+d(iso(today()))+"T000000Z","DTSTART;VALUE=DATE:"+d(r[1]),"DTEND;VALUE=DATE:"+d(iso(qAdd(day(r[1]),1))),"SUMMARY:"+esc("["+qP(r)+"] "+r[2]),"DESCRIPTION:"+esc(r[3]||""),"END:VEVENT");
  L.push("END:VCALENDAR");const a=el("a");a.href=URL.createObjectURL(new Blob([L.join("\r\n")],{type:"text/calendar"}));a.download="provas-2027.ics";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function qSeason(box){const s=xSec(box,"Época 2027"),list=qRaces();
- if(!list.length){s.append(el("p","Marca \"Vou\" nas provas de 2027, no separador Provas. O plano da época nasce daí.","mut"));return}
+ if(!list.length){s.append(el("p","Marca \"Vou\" nas provas de 2027, no separador Prova. O plano da época nasce daí.","mut"));return}
  const w=qWeeks(),g=el("div",null,"kpis"),A=list.filter(r=>qP(r)=="A"),total=sum(w,x=>qHours(x.phase)||0);
  g.append(xTile(String(list.length),"provas"),xTile(String(A.length),"prioridade A"));if(qBase()!=null)g.append(xTile(xN(total),"horas previstas"));s.append(g);
  s.append(el("p","A = a que mais conta (até 3). B = faz-se bem, sem parar o treino. C = serve de treino.","mut"));
@@ -63,7 +63,7 @@ function qPlan(box){if(!qRaces().length)return;const w=qWeeks(),s=xSec(box,"Épo
  const keys=Object.keys(qPhases);if(qBase()!=null){xStack(s,w.map(x=>qDay(x.mon)),w.map(x=>keys.map(k=>k==x.phase?qHours(k):0)),keys.map(k=>qPhases[k][1]),i=>qDay(w[i].mon)+": "+qPhases[w[i].phase][0]+", "+xN(qHours(w[i].phase),1)+" h",  "Horas-alvo por semana em 2027")}
  else s.append(el("p","Faltam pelo menos 3 semanas de treinos para calcular as horas-alvo.","mut"));
  const k=el("div",null,"row mut");for(const p of keys)k.append(qChip(p));s.append(k);
- if(qBase()!=null)s.append(el("p","Partem da tua média de "+xN(qBase(),1)+" h por semana"+(qCap()?", sem passar as "+xN(qCap(),1)+" h que indicaste ter.":". Indica a disponibilidade no Perfil para eu a respeitar."),"mut"));
+ if(qBase()!=null)s.append(el("p","Partem da tua média de "+xN(qBase(),1)+" h por semana"+(qCap()?", sem passar as "+xN(qCap(),1)+" h que indicaste ter.":". Indica a disponibilidade em Mais para eu a respeitar."),"mut"));
  const now=today();if(qMonth==null)qMonth=now.getFullYear()==2027?now.getMonth():0;
  const sel=el("select");sel.setAttribute("aria-label","Mês");for(let m=0;m<12;m++){const o=el("option",new Date(2027,m,15).toLocaleDateString("pt-PT",{month:"long"}));o.value=m;sel.append(o)}sel.value=qMonth;sel.onchange=()=>{qMonth=+sel.value;extras()};s.append(sel);
  for(const x of w.filter(x=>{const t=qAdd(x.mon,3);return t.getFullYear()==2027&&t.getMonth()==qMonth||x.here.some(r=>day(r[1]).getMonth()==qMonth)})){const row=el("div",null,"race"),i=el("div"),v=el("div"),h=qHours(x.phase);i.style.flex="1 1 190px";v.style.textAlign="right";

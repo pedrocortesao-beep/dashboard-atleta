@@ -14,8 +14,7 @@
  /* carga prevista pelo plano: usa a carga por minuto que costumas ter em cada modalidade */
  function planned(){const per=s=>{const l=between(done().filter(a=>a.sport==s),0,90),m=sum(l,a=>a.min);return m?sum(l,load)/m:.82};
   const l=plan.filter(x=>!x.skip&&age(x)<=0&&age(x)>-7);return l.length>=3?sum(l,x=>x.min*per(x.sport)):null}
- function compliance(){const p=plan.filter(x=>!x.skip&&age(x)>0&&age(x)<=28);if(p.length<3)return null;const days=new Set(p.map(x=>x.date));
-  return Math.min(100,Math.round(100*sum(done().filter(a=>days.has(a.date)),a=>a.min)/sum(p,x=>x.min)))}
+ function compliance(){const p=plan.filter(x=>!x.skip&&age(x)>0&&age(x)<=28);return p.length<3?null:planPct(p)}
  function chart(f,cur,pl){const NS="http://www.w3.org/2000/svg",W=320,H=130,a=f.next(cur),b=pl==null?null:f.next(pl);
   const all=[...f.past,...(b||a)],lo=Math.min(...all)*.9,hi=Math.max(...all)*1.08||1,n=f.past.length+56;
   const X=i=>4+i*(W-8)/(n-1),Y=v=>H-8-(v-lo)/(hi-lo||1)*(H-18);
@@ -55,9 +54,9 @@
   if(pl!=null){const v=pct(pl);box.append(tint(el("div","Se cumprires o plano: condição física "+sg(v),"big"),v>0?GOOD:v<0?BAD:"var(--ink)"),el("div","Ao ritmo do último mês: "+sg(pct(cur)),"mut"));
    if(v<-3)box.append(el("div","Esta semana do plano é mais leve que o teu mês. Se é semana de descarga, está certo.","mut"));
    if(pl>cur*1.3)box.append(el("div","O plano pede muito mais do que tens feito: sobe aos poucos.","mut"))}
-  else{const v=pct(cur);box.append(tint(el("div","Ao ritmo do último mês: condição física "+sg(v),"big"),v>0?GOOD:v<0?BAD:"var(--ink)"),el("div","Importa o plano da semana (Plano → Plano do treinador) para veres a previsão com ele.","mut"))}
+  else{const v=pct(cur);box.append(tint(el("div","Ao ritmo do último mês: condição física "+sg(v),"big"),v>0?GOOD:v<0?BAD:"var(--ink)"),el("div","Importa o plano da semana (Treino → Plano do treinador) para veres a previsão com ele.","mut"))}
   const t=runTrend();if(t)box.append(el("p","Corrida a "+t.hr+" bpm: hoje cerca de "+mmss(t.now)+"; se a tendência das últimas 12 semanas continuar, "+mmss(t.then)+"."));
-  const done_=compliance();if(done_!=null)box.append(el("div","Cumpriste "+done_+"% do tempo previsto no plano nas últimas 4 semanas (nos dias com treino marcado).","mut"));
+  const done_=compliance();if(done_!=null)box.append(el("div","Cumpriste "+done_+"% do plano nas últimas 4 semanas (natação contada em metros).","mut"));
   /* 3. motivação assente nos números */
   let streak=0;const mon=qMon(today()),has=i=>d.some(a=>a.date>=iso(qAdd(mon,-7*i))&&a.date<=iso(qAdd(mon,6-7*i)));for(let i=has(0)?0:1;i<30&&has(i);i++)streak++;
   const week=d.filter(a=>a.date>=iso(mon)).length,usual=Math.max(1,Math.round(between(d,0,28).length/4));
@@ -65,6 +64,6 @@
   m.append(el("b",wins.length?"Boa: "+wins.slice(0,2).join(" e ")+".":"Um mês mais fraco não apaga o que já fizeste."));
   if(streak>=2)m.append(el("div",streak+" semanas seguidas a treinar."));
   const tired=xAlertList().length>0;
-  m.append(el("div",tired?"Próximo passo: há alertas no topo, por isso hoje ganha quem recupera bem.":week>=usual?"Já fizeste os "+week+" treinos de uma semana normal. Recupera bem.":"Próximo passo: "+(usual-week)+(usual-week==1?" treino":" treinos")+" até domingo para igualares a tua semana normal."));
+  m.append(el("div",tired?"Próximo passo: há alertas no separador Hoje, por isso hoje ganha quem recupera bem.":week>=usual?"Já fizeste os "+week+" treinos de uma semana normal. Recupera bem.":"Próximo passo: "+(usual-week)+(usual-week==1?" treino":" treinos")+" até domingo para igualares a tua semana normal."));
   box.append(m)}
  const prev=oToday;oToday=function(top){prev(top);draw()}})();

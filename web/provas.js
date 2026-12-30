@@ -62,7 +62,7 @@ const BASE=[
 let raceZone="perfil",racePast=false,raceMine=null,raceShow=6; /* raceMine: calendários escolhidos no perfil */
 function raceList(){const b=$("races");b.textContent="";const f=el("div",null,"row");f.style.margin="10px 0";
  for(const [k,n] of [["perfil","Calendário"],["minhas","Vou / Talvez"]]){const x=el("button",n,raceZone==k?"on":"");x.type="button";x.setAttribute("aria-pressed",raceZone==k);x.onclick=()=>{raceZone=k;raceShow=6;raceList()};f.append(x)}b.append(f);
- if(raceZone=="perfil")b.append(el("p","A mostrar: "+(raceMine?raceMine():Object.keys(ZONES)).map(k=>ZONES[k]).join(", ")+". Muda em Perfil → Que provas queres ver.","mut"));
+ if(raceZone=="perfil")b.append(el("p","A mostrar: "+(raceMine?raceMine():Object.keys(ZONES)).map(k=>ZONES[k]).join(", ")+". Muda em Mais → Que provas queres ver.","mut"));
  const left=r=>Math.round((day(r[1])-today())/DAY),mine=r=>choices[r[0]]=="vou"||choices[r[0]]=="talvez"||!r[4];
  const z=raceMine?raceMine():Object.keys(ZONES),l=races().filter(r=>raceZone=="todas"||(raceZone=="minhas"?mine(r):raceZone=="perfil"?mine(r)||z.includes(r[4]):r[4]==raceZone)),past=l.filter(r=>left(r)<0);let month="";
  const show=racePast?l:l.filter(r=>left(r)>=0);if(!show.length)b.append(el("p",raceZone=="minhas"?"Ainda não marcaste nenhuma prova. No Calendário, toca em Vou ou Talvez.":"Sem provas futuras nesta zona.","mut"));
