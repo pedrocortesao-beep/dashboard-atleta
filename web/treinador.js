@@ -5,8 +5,8 @@
   /* 1. plano: compara por dia e modalidade, nos 7 dias já terminados */
   const p=plan.filter(x=>!x.skip&&age(x)>=1&&age(x)<=7),total=sum(p,x=>x.min);
   if(total){const pct=planPct(p),sw=p.filter(planM),sm=sum(sw,planM),days=new Set(sw.map(x=>x.date)),sg=Math.round(sum(d.filter(a=>a.sport=="swim"&&days.has(a.date)),a=>a.km)*1000);
-   out.push({n:"Plano cumprido",v:pct+"% nos últimos 7 dias"+(sm?" · natação "+sg+" de "+sm+" m":""),ok:pct>=80,tip:"Ficou treino por fazer. Não o acumules: segue o plano a partir de hoje.",pri:5})}
-  else out.push({n:"Plano cumprido",v:"Sem plano nestes 7 dias",ok:null,tip:"Importa o plano em «Plano do treinador», mais abaixo."});
+   out.push({n:"Volume do plano",v:pct+"% nos últimos 7 dias"+(sm?" · natação "+sg+" de "+sm+" m":""),ok:pct>=80,tip:"Ficou treino por fazer. Não o acumules: segue o plano a partir de hoje.",pri:5})}
+  else out.push({n:"Volume do plano",v:"Sem plano nestes 7 dias",ok:null,tip:"Importa o plano em «Plano do treinador», mais abaixo."});
   /* 2. volume face ao habitual */
   const now=mins(0,7)/60,usual=mins(7,35)/240,q=usual?now/usual:0;
   out.push({n:"Volume",v:xN(now,1)+" h"+(usual?" (habitual "+xN(usual,1)+" h)":""),ok:usual?q<=1.3&&q>=.6:null,tip:!usual?"Ainda não há histórico para comparar.":q>1.3?"Subiste depressa: alivia para não te lesionares.":"Semana bem mais leve. Se é descarga, está certo.",pri:q>1.3?3:6});

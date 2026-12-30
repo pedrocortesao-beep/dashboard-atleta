@@ -24,11 +24,24 @@ function xSeries(){const d=done(),first=d.length?Math.max(...d.map(age)):0,out=[
  for(let o=first;o>=0;o--){const date=xBack(o),k=iso(date),l=sum(d.filter(a=>a.date==k),load),tsb=ctl-atl;ctl+=(l-ctl)/42;atl+=(l-atl)/7;out.push({date,l,ctl,atl,tsb})}return{out,first}}
 function xHero(box){const r=races().find(x=>choices[x[0]]=="vou"&&day(x[1])>=today()),s=el("section",null,"hero");box.append(s);
  if(!r){s.append(el("h2","Prova alvo"),el("p","Marca \"Vou\" numa prova para veres a contagem decrescente.","mut"));return}
- const n=Math.round((day(r[1])-today())/DAY),d=done(),first=d.length?Math.max(...d.map(age)):0,row=el("div",null,"row");row.style.gap="28px";
+ const n=Math.round((day(r[1])-today())/DAY),row=el("div",null,"row");row.style.gap="28px";
  for(const [v,l] of[[String(n),n==1?"dia":"dias"]]){const c=el("div");c.append(el("div",v,"huge"),el("div",l,"mut"));row.append(c)}
- const bar=el("div",null,"bar"),fill=el("i");fill.style.width=(first+n?100*first/(first+n):0)+"%";bar.append(fill);
  if(n>=7){const k=Math.floor(n/7),m=n%7,c=el("div",null,"mut");c.style.alignSelf="center";c.textContent=k+(k==1?" semana":" semanas")+(m?" e "+m+(m==1?" dia":" dias"):"");row.append(c)}
- s.append(el("h2",r[2]),el("div",day(r[1]).toLocaleDateString("pt-PT")+(r[3]?" · "+r[3]:""),"mut"),row,bar,el("div","Barra: treino já registado face ao tempo até à prova.","mut"))}
+ s.append(el("h2",r[2]),el("div",day(r[1]).toLocaleDateString("pt-PT")+(r[3]?" · "+r[3]:""),"mut"),row);xTarget(s,r);
+ const rec=done().filter(a=>age(a)<28),p=plan.filter(x=>!x.skip&&age(x)>0&&age(x)<=28),pct=p.length?planPct(p):null;
+ s.append(el("div","Últimas 4 semanas: "+rec.length+" treinos, "+xN(sum(rec,a=>a.min)/60,1)+" h"+(pct!=null?" · "+pct+"% do volume do plano":""),"mut"));
+ if(pct!=null){const bar=el("div",null,"bar"),fill=el("i");fill.style.width=Math.min(100,pct)+"%";bar.append(fill);s.append(bar)}}
+/* previsão e tempo a bater da prova alvo */
+function xTarget(s,r){const p=mPredict(r),mins=t=>String(t).split(":").reduce((a,v)=>a*60+ +v,0)/60;
+ const best=xResults().filter(x=>x.date<iso(today())&&wSame(r,x.name)&&mins(x.time)>0).sort((a,b)=>mins(a.time)-mins(b.time))[0];
+ if(p&&!p.miss)s.append(el("div","Previsão: "+mTime(p.lo)+" a "+mTime(p.hi),"big"));
+ const goal=best?best.time:p&&!p.miss?mTime(p.t):"";
+ if(goal){const g=el("div","Tempo a bater: "+goal,"big");g.style.color="#ff8a2a";s.append(g,el("div",best?"O teu melhor nesta prova ("+best.date.slice(0,4)+").":"Ainda sem tempo teu aqui: a meta é a tua previsão.","mut"))}
+ if(best&&p&&!p.miss){const b=mins(best.time);s.append(el("div",p.t<=b?"A previsão está "+mTime(b-p.t)+" abaixo do teu melhor: está ao teu alcance.":p.lo<=b?"Num dia bom, bates o teu melhor.":p.t-b<=b*.05?"Pela previsão faltam só "+mTime(p.t-b)+" para o teu melhor.":"A previsão usa ritmos de treino e fica "+mTime(p.t-b)+" acima do teu melhor. Em prova costuma andar-se mais depressa, e o percurso pode ter mudado."))}
+ if(p&&p.miss)s.append(el("div","Para a previsão faltam treinos recentes de "+p.miss.join(" e ")+".","mut"));
+ if(p&&p.rough)s.append(el("div","Estimativa larga: não há treinos de BTT registados.","mut"));
+ const h=xHist.find(h=>wSame(r,h[0])),a=wAge(+r[1].slice(0,4)),group=a&&a.age>=45&&a.age<50&&h&&h[2].find(t=>t.includes("escalão 45-49"));
+ for(const t of[wPrev[r[0]],group])if(t)s.append(el("div",t,"mut"))}
 function xSummary(box){const s=xSec(box,"Resumo"),row=el("div",null,"row");
  for(const [v,l] of[[4,"4 semanas"],[8,"8 semanas"],[26,"6 meses"]]){const b=el("button",l,xWeeks==v?"on":"");b.onclick=()=>{xWeeks=v;extras()};row.append(b)}
  const sel=el("select");sel.style.width="auto";sel.setAttribute("aria-label","Modalidade");for(const [v,l] of[["all","Todas"],["swim","Natação"],["bike","Ciclismo"],["run","Corrida"],["strength","Força"]]){const o=el("option",l);o.value=v;sel.append(o)}sel.value=xSport;sel.onchange=()=>{xSport=sel.value;extras()};row.append(sel);s.append(row);
@@ -76,7 +89,7 @@ function xLastWeeks(box){const s=xSec(box,"Últimas 8 semanas"),g=el("div",null,
 function xPlan(box){const mon=today();mon.setDate(mon.getDate()-(mon.getDay()+6)%7);const end=new Date(mon);end.setDate(end.getDate()+7);
  const l=plan.filter(x=>day(x.date)>=mon&&day(x.date)<end).sort((a,b)=>a.date.localeCompare(b.date));if(!l.length)return;const s=xSec(box,"Planeado × realizado (esta semana)");let pm=0,dm=0,sp=0,sd=0;
  for(const x of l){const got=done().filter(a=>a.date==x.date&&(a.sport==x.sport||x.sport=="brick"&&["bike","run"].includes(a.sport))),m=sum(got,a=>a.min),c=planDone(x,got);if(!x.skip){pm+=x.min;dm+=m;if(planM(x)){sp+=planM(x);sd+=Math.round(sum(got,a=>a.km)*1000)}}
-  const state=x.skip?"Não vais fazer":m?(c.r>1.15?"▲ Acima":c.r<.85?"▼ Abaixo":"✓ Feito"):day(x.date)<today()?"✕ Falhado":"Por fazer",r=el("div",null,"race"),i=el("div");
+  const e=effort(x,got),state=x.skip?"Não vais fazer":m?(c.r>1.15?"▲ Acima":c.r<.85?"▼ Abaixo":e=="hard"?"▲ Forte demais":e=="soft"?"▼ Sem intensidade":"✓ Feito"):day(x.date)<today()?"✕ Falhado":"Por fazer",r=el("div",null,"race"),i=el("div");
   i.append(el("b",day(x.date).toLocaleDateString("pt-PT",{weekday:"short",day:"numeric"})+" · "+(x.title||NAMES[x.sport])),el("div",c.txt,"mut"));r.append(i,el("span",state));s.append(r)}
  s.append(xBarRow("Semana",pm?Math.min(1,dm/pm):0,"var(--bike)",dur(dm)+" de "+dur(pm)));if(sp)s.append(xBarRow("Natação (metros)",Math.min(1,sd/sp),"var(--swim)",sd+" de "+sp+" m"))}
 function xRecovery(box){const s=xSec(box,"Sono e recuperação"),days=[...Array(14)].map((_,i)=>iso(xBack(13-i))),by=Object.fromEntries(xDaily().map(x=>[x.date,x])),labels=days.map(d=>xDm(day(d))),get=(d,k)=>+(by[d]||{})[k]||0;

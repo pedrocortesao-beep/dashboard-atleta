@@ -74,7 +74,8 @@ async function load_(){const from=iso(new Date(Date.now()-200*DAY));
  daily=d;plan=p.map(x=>({...x,min:+x.minutes,km:+x.km||0}));
  const base=new Set(BASE.map(x=>x[0]));extra=r.filter(x=>!base.has(x.id)).map(x=>[x.id,x.date,x.name,x.info||""]);
  choices=Object.fromEntries(r.filter(x=>x.choice).map(x=>[x.id,x.choice]));
- if(s[0])profile={age:s[0].age,hrmax:s[0].hrmax||"",lthr:s[0].lthr||"",tpace:s[0].tpace||""};
+ /* 165 e 300 juntos eram o valor automático da base de dados, não são do atleta */
+ if(s[0]){const auto=s[0].lthr==165&&s[0].tpace==300&&!s[0].hrmax;profile={age:s[0].age||40,hrmax:s[0].hrmax||"",lthr:auto?"":s[0].lthr||"",tpace:auto?"":s[0].tpace||""}}
  $("age").value=profile.age;$("hrmax").value=profile.hrmax;$("lthr").value=profile.lthr||"";$("tpace").value=profile.tpace||"";
  const last=acts.length?day(acts[acts.length-1].date).toLocaleDateString("pt-PT"):"–";$("status").textContent="Último treino sincronizado: "+last;ready=true;render()}
 async function session(s){uid=s&&s.user.id;$("login").hidden=!!uid;$("app").hidden=!uid;if(!uid){$("status").textContent="Inicia sessão para veres os teus dados.";return}garmin();try{await load_()}catch(e){fail()}}
@@ -101,7 +102,8 @@ function ratio(){const d=done();const first=Math.max(0,...d.map(age));if(first<2
 const restDays=()=>7-new Set(done().filter(a=>age(a)<7).map(a=>a.date)).size;
 function lastW(){const box=$("last");box.textContent="";const d=done().sort((a,b)=>b.date.localeCompare(a.date));if(!d.length){box.append(el("p","Ainda não há treinos sincronizados.","mut"));return}
  const a=d[0],z=a.hr?a.hr/hrMax():0;box.append(el("div",NAMES[a.sport]+" · "+dur(a.min)+(a.km?" · "+a.km.toFixed(1).replace(".",",")+" km · "+pace(a.sport,a.mov||a.min,a.km):""),"big"),el("div",day(a.date).toLocaleDateString("pt-PT")+(a.hr?" · FC média "+a.hr+" ("+Math.round(z*100)+"% da máx.)":""),"mut"));
- let v,why;const pl=plan.find(x=>!x.skip&&x.date==a.date&&x.sport==a.sport),pm=pl&&pl.min;if(pm>0){const c=planDone(pl,d.filter(y=>y.date==a.date&&y.sport==a.sport)),r=c.r;v=r>1.15?"Acima do planeado":r<.85?"Abaixo do planeado":"Ajustado ao plano";why="Fizeste "+c.txt+" planeados."}
+ let v,why;const pl=plan.find(x=>!x.skip&&x.date==a.date&&x.sport==a.sport),pm=pl&&pl.min;if(pm>0){const got=d.filter(y=>y.date==a.date&&y.sport==a.sport),c=planDone(pl,got),r=c.r,e=effort(pl,got),vol=r>1.15?"Acima do planeado":r<.85?"Abaixo do planeado":"";
+  v=!e?vol||"Ajustado ao plano":(vol?vol+" e ":"Volume certo, mas ")+(e=="hard"?"mais forte que o previsto":"sem a intensidade prevista");why="Fizeste "+c.txt+" planeados."}
  else{const l=d.slice(1).filter(x=>x.sport==a.sport&&age(x)<49).map(x=>x.min).sort((x,y)=>x-y);if(l.length<3){v="Sem base de comparação";why="Faltam treinos anteriores desta modalidade ou um plano para esse dia."}
   else{const r=a.min/l[Math.floor(l.length/2)];v=r>1.5?"Muito mais longo que o habitual":r<.5?"Curto face ao habitual":"Dentro do habitual";why=Math.round(r*100)+"% da tua duração típica."}}
  const q=ratio();if(q>1.3)why+=" Atenção: a carga dos últimos 7 dias está bem acima da média do último mês.";
@@ -113,7 +115,7 @@ function nextW(){const box=$("next");box.textContent="";const d=done();const up=
  const L0=+profile.lthr,z2=L0?Math.round(L0*.85)+"–"+Math.round(L0*.89)+" bpm na corrida":Math.round(hrMax()*.65)+"–"+Math.round(hrMax()*.75)+" bpm";let t,w;
  if(!recent){t="Regresso: 30–40 min fáceis de "+NAMES[low].toLowerCase();w="Há 2 semanas sem treinos registados."}
  else if(left!=null&&left<=7){t="Afinação: 30 min fáceis com 4 × 1 min a ritmo de prova";w=race[2]+" é daqui a "+left+" dias."}
- else if(q>1.3||rest==0){t="Descanso ou 30 min muito leves de natação (técnica)";w=rest==0?"Não tiveste nenhum dia de descanso nos últimos 7. Aos "+profile.age+" anos a recuperação conta.":"Carga recente elevada (rácio "+q.toFixed(2).replace(".",",")+")."}
+ else if(q>1.3||rest==0){t="Descanso ou 30 min muito leves de natação (técnica)";w=rest==0?"Não tiveste nenhum dia de descanso nos últimos 7. Aos "+profile.age+" anos a recuperação conta.":"Os últimos 7 dias pesaram bem mais do que o habitual."}
  else{t={swim:"Natação 45 min: aquecimento, 10 × 100 m moderado (20 s pausa), retorno à calma",bike:"Ciclismo 75 min em zona 2 ("+z2+")",run:"Corrida 45 min em zona 2 ("+z2+") com 4 retas no fim"}[low];w=NAMES[low]+" foi a modalidade com menos tempo nos últimos 7 dias."}
  box.append(el("div",t,"big"),el("p",w,"mut"));if(!d.some(a=>a.sport=="strength"&&age(a)<14))box.append(el("p","Junta 2 sessões curtas de força por semana: não há nenhuma registada há 2 semanas.","mut"));
  if(race)box.append(el("p","Próxima prova marcada: "+race[2]+", daqui a "+left+" dias.","mut"))}

@@ -22,15 +22,15 @@
  function top(){kBox.append(chips("Período",[[7,"7 dias"],[30,"30 dias"],[90,"90 dias"]],days,v=>{days=v;keep("painel-dias",v)}),
    chips("Modalidade",[["all","Todas"],["swim","Natação"],["bike","Ciclismo"],["run","Corrida"],["strength","Força"]],sport,v=>{sport=v;keep("painel-mod",v)}));
   const g=el("div",null,"kpis"),v=aVerdict();
-  g.append(v?tile(["Forte","Normal","Leve"][v.n],"prontidão hoje",["podes apertar","sem forçar","ou descanso"][v.n],[GOOD,WARN,BAD][v.n]):tile("–","prontidão hoje","sem dados de hoje"));
+  g.append(v&&v.n!=null?tile(["Forte","Normal","Leve"][v.n],"prontidão hoje",["podes apertar","sem forçar","ou descanso"][v.n],[GOOD,WARN,BAD][v.n]):tile("–","prontidão hoje",v?"pouco histórico":"sem dados de hoje"));
   const l=mine(within(0,days)),L=sum(l,load),P=sum(mine(within(days,2*days)),load);
   g.append(tile(xN(sum(l,a=>a.min)/60,1)+" h","treino em "+days+" dias","carga "+xN(L)+(P&&firstAge()>=2*days-1?" ("+(L>=P?"+":"")+xN(100*(L/P-1))+"%)":"")));
   const w=sum(mine(within(0,7)),load),m=sum(mine(within(0,28)),load)/4,q=firstAge()>=21&&m?w/m:null;
-  g.append(q==null?tile("–","rácio 7/28 dias","pouco histórico"):tile(xN(q,2),"rácio 7/28 dias",q>1.3?"subida rápida":q<.8?"a descer":"estável (0,8 a 1,3)",q>1.3?BAD:q<.8?WARN:GOOD));
+  g.append(q==null?tile("–","semana face ao habitual","pouco histórico"):tile(xN(q,2)+"×","semana face ao habitual",q>1.3?"bem acima":q<.8?"abaixo":"dentro do habitual",q>1.3?WARN:""));
   const s=avg(vals("sleep_h",0,days));
   g.append(s==null?tile("–","sono médio","sem dados"):tile(xN(s,1)+" h","sono médio",days+" dias",s>=7?GOOD:s>=6?WARN:BAD));
   const p=plan.filter(x=>!x.skip&&age(x)>=1&&age(x)<=days&&(sport=="all"||x.sport==sport||x.sport=="brick"&&(sport=="bike"||sport=="run"))),pct=p.length?planPct(p):null;
-  g.append(pct==null?tile("–","plano cumprido","sem plano"):tile(pct+"%","plano cumprido",days+" dias",pct>=80?GOOD:pct>=60?WARN:BAD));
+  g.append(pct==null?tile("–","volume do plano","sem plano"):tile(pct+"%","volume do plano",days+" dias",pct>=80?GOOD:pct>=60?WARN:BAD));
   kBox.append(g);
   const km=k=>sum(l.filter(a=>a.sport==k),a=>a.km),parts=[l.length+(l.length==1?" sessão":" sessões")];
   if(km("swim"))parts.push("natação "+xN(km("swim")*1000)+" m");

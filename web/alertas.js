@@ -10,7 +10,7 @@ function xAlertList(){const out=[],when=d=>day(d).toLocaleDateString("pt-PT",{da
  if(long)out.push(["FC média muito alta: "+long.hr+" bpm durante "+dur(long.min)+" em "+when(long.date),"Confirma se foi prova ou teste. Num treino normal é esforço a mais ou erro do sensor."]);
  const sl=daily.filter(d=>d.sleep_h!=null&&age(d)>=0&&age(d)<3).map(d=>+d.sleep_h);
  if(sl.length>=2&&sum(sl,x=>x)/sl.length<6)out.push(["Pouco sono: "+xN(sum(sl,x=>x)/sl.length,1)+" h por noite","Menos de 6 h atrasa a recuperação."]);
- const q=ratio();if(q>1.5)out.push(["Carga a subir depressa: "+xN(q,2)+"× a média do mês","Aumenta o risco de lesão: alivia esta semana."]);
+ const q=ratio();if(q>1.5)out.push(["Semana muito acima do habitual: "+xN(q,2)+"×","Confirma se estava no plano e como te sentes antes de juntar mais intensidade."]);
  /* a carga total pode parecer normal e esconder um salto numa só modalidade */
  const long_=done().some(a=>age(a)>=35),mins=(l,a,b)=>sum(l.filter(x=>age(x)>=a&&age(x)<b),x=>x.min);
  if(long_)for(const [sp,n,lim] of [["run","Corrida",1.3],["bike","Ciclismo",1.5],["swim","Natação",1.5]]){const l=done().filter(x=>x.sport==sp),w=mins(l,0,7),u=mins(l,7,35)/4;

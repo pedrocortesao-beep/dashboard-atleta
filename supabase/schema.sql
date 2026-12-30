@@ -13,7 +13,7 @@ create table if not exists plan(user_id uuid not null default auth.uid() referen
 create table if not exists races(user_id uuid not null default auth.uid() references auth.users on delete cascade,
  id text not null, date date not null, name text not null, info text, choice text, primary key(user_id,id));
 create table if not exists settings(user_id uuid primary key default auth.uid() references auth.users on delete cascade,
- age int not null default 40, hrmax int, lthr int default 165, tpace int default 300);
+ age int, hrmax int, lthr int, tpace int);
 
 create table if not exists results(id bigint generated always as identity primary key, user_id uuid not null default auth.uid() references auth.users on delete cascade,
  name text not null, date date not null, time text not null, position text);
@@ -44,7 +44,9 @@ alter table daily add column if not exists hrv numeric, add column if not exists
 alter table plan add column if not exists title text, add column if not exists skip boolean not null default false,
  add column if not exists km numeric, add column if not exists steps jsonb;
 alter table races add column if not exists info text, add column if not exists choice text;
-alter table settings add column if not exists hrmax int, add column if not exists lthr int default 165, add column if not exists tpace int default 300;
+alter table settings add column if not exists hrmax int, add column if not exists lthr int, add column if not exists tpace int;
+-- sem valores inventados: o que o atleta não preencheu fica em branco
+alter table settings alter column lthr drop default, alter column tpace drop default, alter column age drop default, alter column age drop not null;
 
 do $$ declare t text; begin
  foreach t in array array['activities','daily','plan','races','settings','results','athlete','checkin'] loop

@@ -10,19 +10,27 @@ const mTime=min=>{const s=Math.round(min*60),h=Math.floor(s/3600);return(h?h+":"
 const mMedian=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),i=s.length>>1;return s.length%2?s[i]:(s[i-1]+s[i])/2};
 const mField=(label,type,val,ph)=>{const l=el("label",label),i=el("input");i.type=type;if(val!=null)i.value=val;if(ph)i.placeholder=ph;i.maxLength=60;l.append(i);return[l,i]};
 const mSmall=(t,fn)=>{const b=el("button",t);b.type="button";b.style.cssText="font-size:12px;padding:3px 8px";b.onclick=fn;return b};
-/* previsão da próxima prova marcada */
-function mForecast(box){const r=aNext();if(!r)return;const du=/duatlo/i.test(r[2]),cross=/cross/i.test(r[2]),D=r[0]=="f1"?{run:4.8,bike:19.9,run2:2.7}:aDist(r);if(!D)return;
- const s=xSec(box,"Previsão de tempo"),parts=[],miss=[];s.append(el("div",r[2],"mut"));
+/* previsão de uma prova: {miss} se faltam treinos, senão {parts,t,lo,hi,rough} em minutos */
+function mPredict(r){const du=/duatlo/i.test(r[2]),cross=/cross/i.test(r[2]),D=r[0]=="f1"?{run:4.8,bike:19.9,run2:2.7}:aDist(r);if(!D)return null;
+ const parts=[],miss=[];let rough=false;
  const recent=(sp,min)=>done().filter(a=>a.sport==sp&&a.km>0&&age(a)<120&&a.min>=min&&!a.indoor);
  const tp=+profile.tpace||mMedian(recent("run",20).map(a=>a.min*60/a.km));
- if(D.run){if(tp){if(du&&!D.run2){D.run=D.run*2/3;D.run2=D.run/2}parts.push(["Corrida "+xN(D.run,1)+" km",D.run*tp*(du?1:1.04)/60]);if(D.run2)parts.push(["Corrida final "+xN(D.run2,1)+" km",D.run2*tp*1.07/60])}else miss.push("corridas")}
- if(D.bike){const sp=recent("bike",30).map(a=>a.km/a.min*60).sort((x,y)=>x-y),v=sp.length?sp[Math.floor((sp.length-1)*.75)]:null;/* em prova anda-se acima do treino típico */if(v)parts.splice(parts.length?1:0,0,[(cross?"BTT ":"Bicicleta ")+xN(D.bike,1)+" km",D.bike/(v*(cross?1:1.05))*60]);else miss.push("voltas de bicicleta")}
+ if(D.run){if(tp){if(du&&!D.run2){D.run=D.run*2/3;D.run2=D.run/2}parts.push(["Corrida "+xN(D.run,1)+" km",D.run*tp*(du?1:1.04)/60]);if(D.run2)parts.push(["Corrida final "+xN(D.run2,1)+" km",D.run2*tp*1.07/60])}else miss.push("corrida")}
+ /* o BTT não se mede pela estrada */
+ if(D.bike){const btt=a=>/btt|montanha|mountain|mtb|trail/i.test(a.name||""),speed=l=>{const v=l.map(a=>a.km/a.min*60).sort((x,y)=>x-y);return v.length?v[Math.floor((v.length-1)*.75)]:null};/* em prova anda-se acima do treino típico */
+  const rides=recent("bike",30),road=speed(rides.filter(a=>!btt(a)));let v=cross?speed(rides.filter(btt)):road||speed(rides);
+  if(cross&&!v&&road){v=road*.75;rough=true}
+  if(v)parts.splice(parts.length?1:0,0,[(cross?"BTT ":"Bicicleta ")+xN(D.bike,1)+" km",D.bike/(v*(cross?1:1.05))*60]);else miss.push("bicicleta")}
  if(D.swim){const p=mMedian(done().filter(a=>a.sport=="swim"&&a.km>.4&&age(a)<150).map(a=>(a.mov||a.min)/(a.km*10)));if(p)parts.unshift(["Natação "+xN(D.swim*1000)+" m",D.swim*10*p]);else miss.push("natação")}
- if(miss.length){s.append(el("p","Faltam dados recentes de "+miss.join(" e ")+" para fazer a previsão.","mut"));return}
+ if(miss.length)return{miss};
  parts.push(["Transições",du||!D.swim?2:3.5]);const t=sum(parts,p=>p[1]);
- s.append(el("div",mTime(t*.95)+" a "+mTime(t*1.07),"huge"));for(const [n,m] of parts){const x=el("div",null,"race");x.append(el("span",n),el("b","~"+mTime(m)));s.append(x)}
+ return{parts,t,lo:t*(rough?.92:.95),hi:t*(rough?1.15:1.07),rough,cross}}
+function mForecast(box){const r=aNext(),p=r&&mPredict(r);if(!p)return;
+ const s=xSec(box,"Previsão de tempo");s.append(el("div",r[2],"mut"));
+ if(p.miss){s.append(el("p","Faltam dados recentes de "+p.miss.join(" e ")+" para fazer a previsão.","mut"));return}
+ s.append(el("div",mTime(p.lo)+" a "+mTime(p.hi),"huge"));for(const [n,m] of p.parts){const x=el("div",null,"race");x.append(el("span",n),el("b","~"+mTime(m)));s.append(x)}
  const last=xResults().filter(x=>x.date<iso(today())&&wSame(r,x.name)).sort((a,b)=>b.date.localeCompare(a.date))[0];if(last)s.append(el("p","A tua última vez: "+last.time+" ("+day(last.date).toLocaleDateString("pt-PT")+")."));
- s.append(el("p","Estimativa grosseira pelo teu limiar e pelos treinos dos últimos meses."+(cross?" Em BTT o terreno muda muito o resultado.":"")+" Não uses como ritmo a cumprir.","mut"))}
+ s.append(el("p","Estimativa grosseira pelo teu limiar e pelos treinos dos últimos meses."+(p.rough?" Sem treinos de BTT registados: usei três quartos da tua velocidade de estrada.":p.cross?" Em BTT o terreno muda muito o resultado.":"")+" Não uses como ritmo a cumprir.","mut"))}
 /* material */
 function mKm(g){const sp=g.type=="shoes"?"run":"bike";return(+g.start||0)+sum((pAll||[]).filter(a=>a.sport==sp&&a.date>=g.from&&(!g.to||a.date<=g.to)&&!(sp=="bike"&&a.indoor)),a=>a.km)}
 function mGear(box){const s=xSec(box,"Sapatilhas e bicicleta");if(!pAll){s.append(el("p","A carregar…","mut"));return}

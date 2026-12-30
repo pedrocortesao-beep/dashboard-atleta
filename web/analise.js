@@ -17,10 +17,13 @@ function aSignals(){const out=[],h=aBase("hrv"),r=aBase("rhr"),sl=aDays("sleep_h
 /* veredicto do dia: null sem dados; n = 0 forte, 1 normal, 2 leve ou descanso */
 function aVerdict(){const fresh=daily.some(d=>age(d)<=1&&(d.hrv!=null||d.rhr!=null));if(!fresh&&!eSignals().some(x=>!x[0]))return null;
  const l=aSignals(),bad=l.filter(x=>!x[0]).length,rec=l.filter(x=>!x[0]&&/média de 7 dias|repouso|Sono/.test(x[1])).length;
- return{n:eToday()?.pain||bad>=3||rec>=2?2:bad?1:0,l}}
+ const n=eToday()?.pain||bad>=3||rec>=2?2:bad?1:0;
+ /* sem termo de comparação não há «dia forte» */
+ return{n:n==0&&!aBase("hrv")&&!aBase("rhr")?null:n,l}}
 function aToday(box){const s=xSec(box,"Hoje: forte ou leve?"),v=aVerdict();
  if(!v){s.append(el("p","Faltam os dados de recuperação de hoje ou de ontem. Carrega em Sincronizar.","mut"));return}
- s.append(el("div",["Podes fazer o treino forte","Treino normal, sem forçar","Leve ou descanso"][v.n],"big"));
+ s.append(el("div",v.n==null?"Ainda não dá para dizer se é dia forte":["Podes fazer o treino forte","Treino normal, sem forçar","Leve ou descanso"][v.n],"big"));
+ if(v.n==null)s.append(el("p","Faltam semanas de VRC ou FC em repouso para comparar. Guia-te pelo que sentes.","mut"));
  for(const [good,t] of v.l)s.append(el("div",(good?"✓ ":"⚠ ")+t));
  s.append(el("p","Se tens dores, doença ou cansaço fora do normal, isso conta mais do que estes números.","mut"))}
 /* conclusões por ordem de importância: [peso, título, prova, o que fazer] */

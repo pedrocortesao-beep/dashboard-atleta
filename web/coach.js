@@ -1,6 +1,6 @@
 /* Regras de treino, leitura de fotos, propostas e previsão. Usa as variáveis globais de index.html. */
 const ZR=[[1.29,1.45],[1.14,1.29],[1.06,1.14],[.99,1.06],[.90,.99]], IFZ=[.65,.75,.85,.97,1.05];
-const TP=()=>+profile.tpace||300, LT=()=>+profile.lthr||165;
+const TP=()=>+profile.tpace||300, LT=()=>+profile.lthr||Math.round(hrMax()*.87);
 const fp=s=>{s=Math.round(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const zoneOf=p=>{const r=p/TP();return r>1.29?1:r>1.14?2:r>1.06?3:r>=.99?4:5};
 const range=z=>fp(TP()*ZR[z-1][0])+"–"+fp(TP()*ZR[z-1][1])+"/km";
@@ -19,6 +19,10 @@ function planPct(p){const left={},lm={};for(const a of done()){const k=a.date+a.
   if(m&&lm[k]>0){const u=Math.min(m,lm[k]);lm[k]-=u;left[k]=0;got+=x.min*u/m;continue}
   let need=x.min;for(const s of x.sport=="brick"?["bike","run"]:[x.sport]){const j=x.date+s,u=Math.min(need,left[j]||0);need-=u;got+=u;if(u)left[j]-=u}}
  return total?Math.round(100*got/total):null}
+/* o volume pode bater certo e a intensidade não: "hard" = mais forte que o previsto, "soft" = faltou a intensidade */
+function effort(x,got){const z=Math.max(zTitle(x.title),...(x.steps||[]).map(s=>+s.zone||0));if(!z||!got.length)return"";
+ if(z<=2){for(const [sp,top] of[["run",.9],["bike",.87]]){const l=got.filter(a=>a.sport==sp&&a.hr);if(l.length&&sum(l,a=>a.hr*a.min)/sum(l,a=>a.min)>LT()*top)return"hard"}return""}
+ const l=got.filter(a=>a.zones&&a.sport!="swim");return z>=4&&l.length&&sum(l,a=>a.zones[3]+a.zones[4])<300?"soft":""}
 /* devolve {flags, adjusted} sem alterar o plano original */
 function check(x){const flags=[],adj=[],steps=x.steps||[];
  if(x.sport=="swim"&&steps.some(s=>s.pace_s&&s.pace_s<60))flags.push("Ritmo de natação impossível (menos de 1:00/100 m). Confirma o ritmo de referência com o treinador.");
@@ -26,9 +30,10 @@ function check(x){const flags=[],adj=[],steps=x.steps||[];
  /* numa série, o ritmo médio não diz nada sobre a zona */
  const list=steps.length?steps:/\d\s*[x×]\s*[\d(]/i.test(x.title)?[]:[{zone:zTitle(x.title),pace_s:x.km&&x.min?x.min*60/x.km:0}];
  for(const s of list){const z=+s.zone||(steps.length?0:zTitle(x.title)),p=+s.pace_s||0;
-  if(z&&p){const real=zoneOf(p);if(real!=z){flags.push("Indica Z"+z+", mas "+fp(p)+"/km é Z"+real+" para o teu limiar.");adj.push((s.reps>1?s.reps+"× ":"")+"Z"+z+" a "+range(z))}}
-  if(p&&!z&&p<TP()*.99&&(+s.minutes||0)>=20)flags.push((+s.minutes)+" min a "+fp(p)+"/km está acima do limiar: não é sustentável.")
-  if(z&&z<=2&&p){const near=done().filter(a=>a.sport=="run"&&a.hr&&a.km&&age(a)<60&&Math.abs(a.min*60/a.km-p)<=10);
+  if(z&&p&&!+profile.tpace&&!flags.some(t=>t.startsWith("Sem o teu ritmo")))flags.push("Sem o teu ritmo no limiar não confirmo a zona (Mais → O teu perfil).");
+  if(z&&p&&+profile.tpace){const real=zoneOf(p);if(real!=z){flags.push("Indica Z"+z+", mas "+fp(p)+"/km é Z"+real+" para o teu limiar.");adj.push((s.reps>1?s.reps+"× ":"")+"Z"+z+" a "+range(z))}}
+  if(p&&!z&&+profile.tpace&&p<TP()*.99&&(+s.minutes||0)>=20)flags.push((+s.minutes)+" min a "+fp(p)+"/km está acima do limiar: não é sustentável.")
+  if(z&&z<=2&&p&&+profile.lthr){const near=done().filter(a=>a.sport=="run"&&a.hr&&a.km&&age(a)<60&&Math.abs(a.min*60/a.km-p)<=10);
    if(near.length>=3){const hr=Math.round(sum(near,a=>a.hr)/near.length);if(hr>LT()*.89){flags.push("A este ritmo a tua FC tem sido "+hr+" bpm, acima de Z2 ("+Math.round(LT()*.89)+").");adj.push("Guia-te pela FC: "+Math.round(LT()*.85)+"–"+Math.round(LT()*.89)+" bpm, mesmo que abrandes")}}}}
  const longest=Math.max(0,...done().filter(a=>a.sport=="run"&&age(a)<42).map(a=>a.min));
  if(longest&&x.min>longest*1.25){flags.push("Dura "+dur(x.min)+"; a tua corrida mais longa em 6 semanas foi "+dur(longest)+".");adj.push("Limitar a "+dur(Math.round(longest*1.15/5)*5))}
@@ -42,6 +47,7 @@ function proposals(){const box=$("prop");box.textContent="";const race=races().f
   {id:"z4",title:"Limiar 3×8 min",min:50,zone:4,how:"15 min fáceis, 3×8 min a "+range(4)+" (2 min trote), 10 min fáceis"},
   {id:"z5",title:"Intervalos 6×3 min",min:48,zone:5,how:"15 min fáceis, 6×3 min a "+range(5)+" (2 min trote), 5 min fáceis"}];
  const best=tired||left<=3?"z2":left<=21?"z4":new Date().getDate()%2?"z4":"z5";
+ if(!+profile.tpace)box.append(el("p","Ritmos estimados para um limiar de 5:00/km: preenche o teu em Mais → O teu perfil.","mut"));
  box.append(el("p",tired?"Há sinais de fadiga: recomendo o treino fácil.":left<99?"Faltam "+left+" dias para a próxima prova.":"Sem prova marcada.","mut"));
  for(const o of all_.sort((a,b)=>(b.id==best)-(a.id==best))){const r=el("div",null,"race"),i=el("div");i.append(el("b",(o.id==best?"★ ":"")+o.title),el("div",o.how,"mut"));
   const d=el("input");d.type="date";d.value=iso(new Date(Date.now()+DAY));d.style.width="auto";const bt=el("button","Juntar");bt.onclick=()=>addPlan({date:d.value,sport:"run",minutes:o.min,title:o.title+" (Z"+o.zone+")"});const row=el("div",null,"row");row.append(d,bt);r.append(i,row);box.append(r)}}
