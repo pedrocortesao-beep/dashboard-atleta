@@ -2,7 +2,8 @@
 /* [título, separador, ordem, fechado] · separadores: inicio (Hoje), treino, prova, mais.
    "extra": só aparece em Mais depois de «Mostrar análises». Separador vazio: escondido por repetir outro bloco. */
 const oMap=[
- [/^Escolhe uma palavra/,"inicio",0],[/^É a semana da prova/,"inicio",2],[/^Alertas$/,"inicio",2],[/^Hoje: forte/,"inicio",3],[/^Treino de hoje/,"inicio",4],[/^Como te sentes/,"inicio",5,1],[/^Horas por semana/,"inicio",6],
+ [/^Escolhe uma palavra/,"inicio",0],[/^É a semana da prova/,"inicio",2],[/^Alertas$/,"inicio",2],[/^O teu painel/,"inicio",3],[/^Hoje: forte/,"inicio",4],[/^Treino de hoje/,"inicio",5],[/^Como te sentes/,"inicio",6,1],[/^Horas por semana/,"inicio",7],
+ [/^Estado físico/,"inicio",8],[/^Carga de treino/,"inicio",9],[/^Forma e fadiga/,"inicio",10],[/^Onde foi/,"inicio",11],[/^Recuperação$/,"inicio",12],[/^Últimas sessões/,"inicio",13],[/^Evolução em 6/,"inicio",14],
 
  [/^A tua semana/,"treino",0],[/^Último treino/,"treino",1],[/^Previsão: para onde/,"treino",2],[/^Plano do/,"treino",3,1],[/^Propostas/,"treino",4,1],[/^(O foco desta|A época 2027 começa)/,"treino",5,1],[/^Época 2027$/,"treino",6,1],[/^Época 2027 semana/,"treino",7,1],[/^Atividades/,"treino",8,1],[/^Registar treino/,"treino",9,1],
 

@@ -11,6 +11,14 @@ function xAlertList(){const out=[],when=d=>day(d).toLocaleDateString("pt-PT",{da
  const sl=daily.filter(d=>d.sleep_h!=null&&age(d)>=0&&age(d)<3).map(d=>+d.sleep_h);
  if(sl.length>=2&&sum(sl,x=>x)/sl.length<6)out.push(["Pouco sono: "+xN(sum(sl,x=>x)/sl.length,1)+" h por noite","Menos de 6 h atrasa a recuperação."]);
  const q=ratio();if(q>1.5)out.push(["Carga a subir depressa: "+xN(q,2)+"× a média do mês","Aumenta o risco de lesão: alivia esta semana."]);
+ /* a carga total pode parecer normal e esconder um salto numa só modalidade */
+ const long_=done().some(a=>age(a)>=35),mins=(l,a,b)=>sum(l.filter(x=>age(x)>=a&&age(x)<b),x=>x.min);
+ if(long_)for(const [sp,n,lim] of [["run","Corrida",1.3],["bike","Ciclismo",1.5],["swim","Natação",1.5]]){const l=done().filter(x=>x.sport==sp),w=mins(l,0,7),u=mins(l,7,35)/4;
+  if(u>=30&&w>u*lim&&w-u>=30)out.push([n+" subiu "+Math.round(100*(w/u-1))+"% nos últimos 7 dias",dur(w)+" face a "+dur(Math.round(u))+" habituais. "+(sp=="run"?"A corrida tem mais impacto: sobe aos poucos, mesmo que a carga total pareça normal.":"Sobe aos poucos.")])}
+ /* mais treino e menos sono na mesma semana */
+ const now=daily.filter(d=>d.sleep_h!=null&&age(d)>=0&&age(d)<7).map(d=>+d.sleep_h),was=daily.filter(d=>d.sleep_h!=null&&age(d)>=7&&age(d)<35).map(d=>+d.sleep_h);
+ if(long_&&now.length>=4&&was.length>=14){const a=sum(now,x=>x)/now.length,b=sum(was,x=>x)/was.length,w=mins(done(),0,7),u=mins(done(),7,35)/4;
+  if(u&&w>u*1.2&&a<b-.5)out.push(["Treinaste mais e dormiste menos esta semana",xN(a,1)+" h por noite face a "+xN(b,1)+" h. Acompanha a recuperação antes de aumentar a intensidade."])}
  const pains=eCheck.filter(x=>x.pain&&age(x)>=0&&age(x)<14).length;if(pains>=3)out.push(["Dores ou doença em "+pains+" dias das últimas 2 semanas","Fala com um médico ou fisioterapeuta."]);
  return out}
 function xAlerts(top){if(!daily.length&&!acts.length)return;const l=xAlertList(),s=el("section");s.id="alertas";s.append(el("h2","Alertas"));top.append(s);

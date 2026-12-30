@@ -3,7 +3,7 @@
  document.head.append(Object.assign(el("style",
   "@media (min-width:800px){main{max-width:1280px;padding:20px}#login,#recovery{max-width:460px;margin-left:auto;margin-right:auto}"+
   "#app:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:4px;column-gap:14px;align-items:start}"+
-  "#app section,#app>.row{margin:0}#app>.row,#app section.hero,#app section.wide{grid-column:1/-1}"+
+  "#app section,#app>.row{margin:0}#app>.row,#app section.hero,#app section.wide,#app section#alertas{grid-column:1/-1}"+
   "#app section.wide #races{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}#races>.row,#races>h3,#races>p,#races>button{grid-column:1/-1;justify-self:start}"+
   "html body{padding-bottom:20px;padding-top:58px}nav#xbar{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line);gap:6px;padding:6px}"+
   "nav#xbar button{flex-direction:row;display:flex;align-items:center;justify-content:center;gap:8px;max-width:150px;font-size:14px;padding:7px 10px}nav#xbar svg{width:20px;height:20px;margin:0}}"+
