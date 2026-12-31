@@ -1,52 +1,95 @@
-/* O mês em comparação: face ao mesmo mês do ano anterior, se houver dados, ou ao mês anterior. */
+/* Mês e ano em comparação: o mês face ao homólogo (ou ao anterior) e o ano face ao ano passado. */
 (function(){
- const sec=el("section"),box=el("div");sec.append(el("h2","O mês em comparação"),box);$("app").append(sec);
- const GOOD="#3ecf8e",WARN="#e0a100";
- let pick="ano";
+ const sec=el("section"),box=el("div");sec.append(el("h2","Mês e ano em comparação"),box);$("app").append(sec);
+ let view="mes",pick="ano";
  const p2=n=>String(n).padStart(2,"0"),key=(y,m,d)=>y+"-"+p2(m+1)+"-"+p2(d);
  const lastDay=(y,m)=>new Date(y,m+1,0).getDate(),monthName=(y,m,o={month:"long"})=>new Date(y,m,15).toLocaleDateString("pt-PT",o).replace(".","");
- /* os treinos recentes vêm da lista atual; os mais antigos, do histórico completo */
- function history(){const cut=iso(new Date(Date.now()-200*DAY));return done().concat((pAll||[]).filter(a=>a.min>0&&a.date<cut))}
+ const shortM=(y,m)=>monthName(y,m,{month:"short"});
  const upTo=(l,y,m,n)=>l.filter(a=>a.date>=key(y,m,1)&&a.date<=key(y,m,n));
- const T=a=>a.mov||a.min,km=(l,s)=>sum(l.filter(a=>a.sport==s),a=>a.km);
- /* ritmo médio de treinos no exterior, com pelo menos 2 em cada mês; eff = velocidade por batimento */
- const outdoor=(l,s)=>{const x=l.filter(a=>a.sport==s&&a.km>0&&!a.indoor);if(x.length<2)return null;const h=x.filter(a=>a.hr>0);
-  return{min:sum(x,T),km:sum(x,a=>a.km),eff:h.length>=2?sum(h,a=>a.km)/sum(h,a=>a.hr*T(a)):0}};
- function draw(){box.textContent="";const all_=history();if(!all_.length){box.append(el("p","Ainda não há treinos para comparar.","mut"));return}
+ const firstOf=l=>l.reduce((a,x)=>x.date<a?x.date:a,l[0].date);
+ const T=a=>a.mov||a.min,km=(l,s)=>sum(l.filter(a=>a.sport==s),a=>a.km),hours=l=>sum(l,a=>a.min)/60;
+ const tint=(e,c)=>{if(c)e.style.color=c;return e};
+ const pct=(a,b)=>b?Math.round(100*(a/b-1)):null;
+ /* verde melhor, vermelho pior, amarelo igual (diferença até 2%) */
+ const col=d=>d==null?C_UP:Math.abs(d)<3?C_SAME:d>0?C_UP:C_DOWN;
+ const arrow=d=>d==null?"novo":d?(d>0?"▲ ":"▼ ")+Math.abs(d)+"%":"igual";
+ /* ritmo médio de treinos no exterior, com pelo menos 2 em cada período; eff = velocidade por batimento acima do repouso */
+ const outdoor=(l,s)=>{const x=l.filter(a=>a.sport==s&&a.km>0&&!a.indoor);if(x.length<2)return null;const rest=hrRest(),h=x.filter(a=>a.hr>rest+20);
+  return{min:sum(x,T),km:sum(x,a=>a.km),eff:h.length>=2?sum(h,a=>a.km)/sum(h,a=>(a.hr-rest)*T(a)):0}};
+ const chips=(label,list,cur,set)=>{const r=el("div",null,"row");r.style.cssText="margin:6px 0;gap:4px";r.setAttribute("role","group");r.setAttribute("aria-label",label);
+  for(const [k,n] of list){const b=el("button",n,cur==k?"on":"");b.type="button";b.style.cssText="font-size:12.5px;padding:5px 8px";b.setAttribute("aria-pressed",cur==k);b.onclick=()=>{set(k);draw()};r.append(b)}return r};
+ const grid=heads=>{const t=el("table"),h=el("tr");heads.forEach(x=>h.append(el("th",x)));t.append(h);return t};
+ const line_=(t,cells,color)=>{const tr=el("tr");cells.forEach(c=>tr.append(el("td",c)));if(color)tr.lastChild.style.color=color;t.append(tr)};
+ /* linhas comuns ao mês e ao ano; ref=null mostra só o período atual */
+ function compare(cur,ref,curHead,refHead){const t=grid(ref?["",curHead,refHead,"Diferença"]:["",curHead]),faster=[],slower=[];let adjusted=false;
+  const amount=(label,f,dec=0)=>{const a=f(cur),b=ref?f(ref):0;if(!a&&!b)return;if(!ref){line_(t,[label,xN(a,dec)]);return}
+   const d=pct(a,b);line_(t,[label,xN(a,dec),xN(b,dec),cur.length?arrow(d):"–"],cur.length?col(d):"")};
+  amount("Horas",hours,1);amount("Treinos",l=>l.length);amount("Dias ativos",l=>new Set(l.map(a=>a.date)).size);
+  amount("Natação (m)",l=>km(l,"swim")*1000);amount("Bicicleta (km)",l=>km(l,"bike"));amount("Corrida (km)",l=>km(l,"run"));
+  if(ref)for(const [s,label,word] of[["run","Ritmo corrida /km","corrida"],["swim","Ritmo natação /100 m","natação"],["bike","Bicicleta km/h","bicicleta"]]){const a=outdoor(cur,s),b=outdoor(ref,s);if(!a||!b)continue;
+   /* a correr e a pedalar conta o esforço: mais rápido só porque o coração foi mais alto não é evolução */
+   const eff=s!="swim"&&a.eff&&b.eff,d=100*((eff?a.eff/b.eff:(a.km/a.min)/(b.km/b.min))-1),same=Math.abs(d)<2,f=x=>pace(s,x.min,x.km).split(" ")[0];
+   if(eff)adjusted=true;if(!same)(d>0?faster:slower).push(word);
+   line_(t,[label,f(a),f(b),same?"igual":d>0?"mais rápido":"mais lento"],same?C_SAME:d>0?C_UP:C_DOWN)}
+  return{t,faster,slower,adjusted}}
+ function result(c){const out=[];const list=l=>l.join(" e ");
+  if(c.faster.length||c.slower.length)out.push(tint(el("div",(c.faster.length?"Mais rápido em "+list(c.faster)+(c.slower.length?", mais lento em "+list(c.slower):""):"Mais lento em "+list(c.slower)+" (calor, percurso e cansaço também contam)")+"."),c.slower.length?(c.faster.length?"":C_DOWN):C_UP));
+  out.push(c.t);
+  if(c.t.rows[0].cells.length>2)out.push(el("p","Verde: melhor · Vermelho: pior · Amarelo: igual. Nas horas e distâncias, melhor quer dizer mais."+(c.adjusted?" Na corrida e na bicicleta o ritmo desconta o esforço, pela frequência cardíaca.":""),"mut"));
+  return out}
+ const headline=(cur,ref,than)=>{const d=pct(hours(cur),hours(ref));return tint(el("div",d==null?"Sem horas para comparar":Math.abs(d)<3?"As mesmas horas que "+than:Math.abs(d)+"% "+(d>0?"mais":"menos")+" horas que "+than,"big"),d==null?"":col(d))};
+ function lastYearButton(all_,y,m){if(!gSaved||firstOf(all_)<=key(y-1,m,7))return;const b=el("button","Trazer o ano passado do Garmin");b.type="button";b.onclick=()=>{syncNow(b,true);$("syncmsg").scrollIntoView({block:"center"})};box.append(b)}
+
+ function monthView(all_){
   const t=today();let y=t.getFullYear(),m=t.getMonth(),n=t.getDate(),early=false;
   /* nos primeiros dias do mês há pouco para comparar: mostra o mês que acabou */
   if(n<=3){early=true;m--;if(m<0){m=11;y--}n=lastDay(y,m)}
-  const whole=n==lastDay(y,m),first=all_.reduce((a,x)=>x.date<a?x.date:a,all_[0].date);
+  const whole=n==lastDay(y,m),first=firstOf(all_);
   /* só serve de termo de comparação um mês que o histórico apanhe desde o início */
   const make=(ry,rm)=>{const days=whole?lastDay(ry,rm):Math.min(n,lastDay(ry,rm)),l=upTo(all_,ry,rm,days);return l.length&&first<=key(ry,rm,7)?{y:ry,m:rm,days,l}:null};
   const opts={ano:make(y-1,m),mes:make(m?y:y-1,m?m-1:11)},which=opts[pick]?pick:opts.ano?"ano":"mes",R=opts[which];
   const cur=upTo(all_,y,m,n),name=monthName(y,m),refName=R&&(monthName(R.y,R.m)+(R.y!=y?" de "+R.y:""));
-  box.append(el("div",(whole?name+" (mês completo)":"1 a "+n+" de "+name)+(R?", face a "+(whole?"":"igual período de ")+refName:""),"mut"));
-  if(opts.ano&&opts.mes){const r=el("div",null,"row");r.style.cssText="margin:6px 0;gap:4px";r.setAttribute("role","group");r.setAttribute("aria-label","Comparar com");
-   for(const [k,o] of[["ano",opts.ano],["mes",opts.mes]]){const b=el("button","Com "+monthName(o.y,o.m)+(o.y!=y?" "+o.y:""),which==k?"on":"");b.type="button";b.style.cssText="font-size:12.5px;padding:5px 8px";b.setAttribute("aria-pressed",which==k);b.onclick=()=>{pick=k;draw()};r.append(b)}box.append(r)}
-  const hours=l=>sum(l,a=>a.min)/60;
-  if(R){const d=Math.round(100*(hours(cur)/hours(R.l)-1));box.append(el("div",!cur.length?"Ainda sem treinos em "+name:Math.abs(d)<3?"As mesmas horas que em "+refName:Math.abs(d)+"% "+(d>0?"mais":"menos")+" horas que em "+refName,"big"))}
-  const table=el("table"),head=el("tr"),short=(yy,mm)=>monthName(yy,mm,{month:"short"})+(yy!=y?" "+String(yy).slice(2):"");
-  for(const h of["",short(y,m),...(R?[short(R.y,R.m),"Diferença"]:[])])head.append(el("th",h));table.append(head);
-  const row=(label,a,b,diff,color)=>{const tr=el("tr");tr.append(el("td",label),el("td",a));if(R){const d=el("td",diff);if(color)d.style.color=color;tr.append(el("td",b),d)}table.append(tr)};
-  const amount=(label,f,dec=0)=>{const a=f(cur),b=R?f(R.l):0;if(!a&&!b)return;const d=b?Math.round(100*(a/b-1)):null;
-   row(label,xN(a,dec),xN(b,dec),!cur.length?"–":d==null?"novo":d?(d>0?"▲ ":"▼ ")+Math.abs(d)+"%":"igual")};
-  amount("Horas",hours,1);amount("Treinos",l=>l.length);amount("Dias ativos",l=>new Set(l.map(a=>a.date)).size);
-  amount("Natação (m)",l=>km(l,"swim")*1000);amount("Bicicleta (km)",l=>km(l,"bike"));amount("Corrida (km)",l=>km(l,"run"));
-  const faster=[],slower=[];let adjusted=false;
-  if(R)for(const [s,label,word] of[["run","Ritmo corrida /km","corrida"],["swim","Ritmo natação /100 m","natação"],["bike","Bicicleta km/h","bicicleta"]]){const a=outdoor(cur,s),b=outdoor(R.l,s);if(!a||!b)continue;
-   /* a correr e a pedalar conta o esforço: mais rápido só porque o coração foi mais alto não é evolução */
-   const eff=s!="swim"&&a.eff&&b.eff,d=100*((eff?a.eff/b.eff:(a.km/a.min)/(b.km/b.min))-1),f=x=>pace(s,x.min,x.km).split(" ")[0];
-   if(eff)adjusted=true;if(d>=2)faster.push(word);else if(d<=-2)slower.push(word);
-   row(label,f(a),f(b),Math.abs(d)<2?"igual":d>0?"mais rápido":"mais lento",Math.abs(d)<2?"":d>0?GOOD:WARN)}
-  if(faster.length||slower.length){const list=l=>l.join(" e "),e=el("div",(faster.length?"Evolução: mais rápido em "+list(faster)+(slower.length?", mais lento em "+list(slower):""):"Mais lento em "+list(slower)+" (calor, percurso e cansaço também contam)")+".");e.style.color=slower.length?WARN:GOOD;box.append(e)}
-  box.append(table);
-  if(adjusted)box.append(el("div","Na corrida e na bicicleta a diferença desconta o esforço, pela frequência cardíaca.","mut"));
-  if(R){const N=Math.max(n,R.days),sum_=(l,days)=>{let s=0;return[...Array(N)].map((_,i)=>{if(i>=days)return null;s+=hours(l.filter(a=>+a.date.slice(8,10)==i+1));return s})},holder=el("div");
+  const curPartial=!early||partialMonth(key(y,m,1).slice(0,7));
+  box.append(el("div",(whole?name+" de "+y:"1 a "+n+" de "+name+" de "+y)+(R?", face a "+(whole?"":"igual período de ")+monthName(R.y,R.m)+" de "+R.y:""),"mut"));
+  if(opts.ano&&opts.mes)box.append(chips("Comparar com",[["ano","Com "+shortM(opts.ano.y,opts.ano.m)+" "+opts.ano.y],["mes","Com "+shortM(opts.mes.y,opts.mes.m)+" "+opts.mes.y]],which,v=>pick=v));
+  if(R)box.append(cur.length?headline(cur,R.l,"em "+refName):el("div","Ainda sem treinos em "+name,"big"));
+  const head=(yy,mm)=>shortM(yy,mm)+" "+String(yy).slice(2);
+  box.append(...result(compare(cur,R&&R.l,head(y,m)+(curPartial?"*":""),R&&head(R.y,R.m))));
+  if(curPartial)box.append(el("p","* Mês incompleto"+(early?": os dados começam a meio do mês.":whole?": ainda está em curso (hoje é o último dia).":": ainda está em curso, por isso compara-se o mesmo número de dias nos dois meses."),"mut"));
+  if(R){const N=Math.max(n,R.days),acc=(l,days)=>{let s=0;return[...Array(N)].map((_,i)=>{if(i>=days)return null;s+=hours(l.filter(a=>+a.date.slice(8,10)==i+1));return s})},holder=el("div");
    holder.id="mesChart";box.append(el("b","Horas acumuladas ao longo do mês"),holder);
-   line("mesChart",[...Array(N)].map((_,i)=>String(i+1)),[{n:name,c:"run",v:sum_(cur,n)},{n:refName,c:"mut",v:sum_(R.l,R.days)}],v=>xN(v,1)+" h")}
+   line("mesChart",[...Array(N)].map((_,i)=>String(i+1)),[{n:name,c:"run",v:acc(cur,n)},{n:refName,c:"mut",v:acc(R.l,R.days)}],v=>xN(v,1)+" h")}
   else box.append(el("p","Ainda não há um mês anterior completo no histórico para comparar.","mut"));
-  if(!opts.ano){const want=monthName(y-1,m)+" de "+(y-1);box.append(el("p","Sem dados de "+want+(R?": por isso comparo com o mês anterior.":"."),"mut"));
-   if(gSaved&&first>key(y-1,m,7)){const b=el("button","Trazer o ano passado do Garmin");b.type="button";b.onclick=()=>{syncNow(b,true);$("syncmsg").scrollIntoView({block:"center"})};box.append(b)}}
+  if(!opts.ano){box.append(el("p","Sem dados de "+monthName(y-1,m)+" de "+(y-1)+(R?": por isso comparo com o mês anterior.":"."),"mut"));lastYearButton(all_,y,m)}
   if(early)box.append(el("p","Nos primeiros 3 dias do mês mostro o mês que acabou.","mut"))}
+
+ function yearView(all_){
+  const t=today();let y=t.getFullYear(),m=t.getMonth(),n=t.getDate(),early=false;
+  if(m==0&&n<=7){early=true;y--;m=11}
+  const first=firstOf(all_);
+  /* 2: mês com dados desde o início; 1: os dados começam a meio; 0: sem dados.
+     Um mês já fechado sem um único treino conta como falta de dados, para uma falha no histórico não parecer uma quebra. */
+  const has=(yy,i)=>{const ym=key(yy,i,1).slice(0,7);return all_.some(a=>a.date.startsWith(ym))};
+  const cover=(yy,i,running)=>first>key(yy,i,lastDay(yy,i))||(!running&&!has(yy,i))?0:first<=key(yy,i,7)?2:1;
+  const rows=[...Array(m+1)].map((_,i)=>{const running=!early&&i==m,days=yy=>running?Math.min(n,lastDay(yy,i)):lastDay(yy,i);
+   return{i,running,c:cover(y,i,running),p:cover(y-1,i),cur:upTo(all_,y,i,days(y)),ref:upTo(all_,y-1,i,days(y-1))}});
+  const both=rows.filter(r=>r.c==2&&r.p==2),mine=rows.filter(r=>r.c),cur=(both.length?both:mine).flatMap(r=>r.cur),ref=both.length?both.flatMap(r=>r.ref):null;
+  const span=l=>l.length==1?shortM(y,l[0].i):l[l.length-1].i-l[0].i==l.length-1?shortM(y,l[0].i)+" a "+shortM(y,l[l.length-1].i):l.map(r=>shortM(y,r.i)).join(", ");
+  if(!mine.length){box.append(el("p","Ainda não há treinos em "+y+".","mut"));return}
+  box.append(el("div",ref?y+" face a "+(y-1)+", nos mesmos meses: "+span(both)+(both.some(r=>r.running)?" (até dia "+n+")":""):y+": "+span(mine),"mut"));
+  box.append(ref?headline(cur,ref,"em "+(y-1)):el("div",xN(hours(cur),1)+" h em "+cur.length+" treinos","big"));
+  box.append(...result(compare(cur,ref,String(y),String(y-1))));
+  box.append(el("b","Horas em cada mês"));
+  const table=grid(["Mês",String(y),String(y-1),"Diferença"]);let mark=false;
+  for(const r of rows){const cell=(c,l)=>c?xN(hours(l),1)+(c==1?"*":""):"–",ok=r.c==2&&r.p==2,d=ok?pct(hours(r.cur),hours(r.ref)):null,none=ok&&!r.cur.length&&!r.ref.length;
+   if(r.running||r.c==1||r.p==1)mark=true;
+   line_(table,[shortM(y,r.i)+(r.running?"*":""),cell(r.c,r.cur),cell(r.p,r.ref),ok&&!none?arrow(d):"–"],ok&&!none?col(d):"")}
+  box.append(table);
+  if(rows.some(r=>!r.c||!r.p))box.append(el("p","– sem treinos registados nesse mês: não entra na comparação.","mut"));
+  if(mark)box.append(el("p","* Incompleto. O mês em curso compara os mesmos dias nos dois anos; meses com dados só desde o meio ficam fora da diferença.","mut"));
+  if(!rows.every(r=>r.p==2)){box.append(el("p",ref?"Faltam meses de "+(y-1)+": a comparação usa só os que existem nos dois anos.":"Sem meses de "+(y-1)+" para comparar.","mut"));lastYearButton(all_,y,0)}}
+
+ function draw(){box.textContent="";const all_=allDone();if(!all_.length){box.append(el("p","Ainda não há treinos para comparar.","mut"));return}
+  box.append(chips("Vista",[["mes","Mês"],["ano","Ano"]],view,v=>view=v));
+  (view=="ano"?yearView:monthView)(all_)}
  const prev=oToday;oToday=function(top){prev(top);draw()}})();

@@ -22,7 +22,7 @@ def activity(a):
             "moving": mins(a.get("movingDuration")) if sport(key) == "swim" else None,
             "km": round((a.get("distance") or 0) / 1000, 3),
             "hr": round(a["averageHR"]) if a.get("averageHR") else None,
-            "indoor": "indoor" in key or "virtual" in key,
+            "indoor": any(w in key for w in ("indoor", "virtual", "treadmill")),
             "max_hr": round(a["maxHR"]) if a.get("maxHR") else None,
             "power": round(a["avgPower"]) if a.get("avgPower") else None,
             "cadence": round(a.get({"run": "averageRunningCadenceInStepsPerMinute", "bike": "averageBikingCadenceInRevPerMinute"}.get(sport(key))) or 0) or None}
@@ -100,8 +100,8 @@ def upsert(table, rows, conflict):
 
 def collect(client, start, end, user):
     acts, page = [], 0
-    # na importação completa: 13 meses de treinos, para comparar com o mês homólogo
-    first = end - timedelta(days=400) if (end - start).days >= 180 else start
+    # na importação completa: desde 1 de janeiro do ano anterior, para comparar anos e meses homólogos
+    first = date(end.year - 1, 1, 1) if (end - start).days >= 180 else start
     while True:
         batch = client.search_activities(start=page, limit=50, start_date=first, end_date=end) or []
         acts += [{**activity(a), "user_id": user} for a in batch]

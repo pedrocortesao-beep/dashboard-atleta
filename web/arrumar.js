@@ -2,14 +2,14 @@
 /* [título, separador, ordem, fechado] · separadores: inicio (Hoje), treino, prova, analise, mais.
    O que não estiver na lista vai para Análises. Cada informação aparece num só sítio. */
 const oMap=[
- [/^Escolhe uma palavra/,"inicio",0],[/^É a semana da prova/,"inicio",2],[/^Alertas$/,"inicio",2],[/^O teu painel/,"inicio",3],[/^Hoje: forte/,"inicio",4],[/^Treino de hoje/,"inicio",5],[/^Como te sentes/,"inicio",6,1],[/^O mês em comparação/,"inicio",7],
+ [/^Escolhe uma palavra/,"inicio",0],[/^É a semana da prova/,"inicio",2],[/^Alertas$/,"inicio",2],[/^O teu painel/,"inicio",3],[/^Hoje: forte/,"inicio",4],[/^Treino de hoje/,"inicio",5],[/^Como te sentes/,"inicio",6,1],[/^Mês e ano em comparação/,"inicio",7],
  [/^Estado físico/,"inicio",8],[/^Carga de treino/,"inicio",9],[/^Onde foi/,"inicio",11],[/^Recuperação$/,"inicio",12],[/^Evolução em 6/,"inicio",14],
 
  [/^A tua semana/,"treino",0],[/^Planeado/,"treino",1],[/^Próximo treino/,"treino",2],[/^Último treino/,"treino",3],[/^Previsão: para onde/,"treino",4],[/^Plano do/,"treino",5,1],[/^Propostas/,"treino",6,1],[/^(O foco desta|A época 2027 começa)/,"treino",7,1],[/^Época 2027$/,"treino",8,1],[/^Época 2027 semana/,"treino",9,1],[/^Atividades/,"treino",10,1],[/^Registar treino/,"treino",11,1],
 
  [/^Antes da próxima prova/,"prova",0],[/^Provas 2027/,"prova",2],[/^Semana da prova/,"prova",3,1],[/^Previsão de tempo/,"prova",4,1],[/^Alimentação na prova/,"prova",5,1],[/^Provas: os teus/,"prova",6,1],[/^Ler um resultado/,"prova",7,1],[/^Provas: tempos/,"prova",8,1],
 
- [/^Outras análises/,"analise",0],[/^Intensidade da/,"analise",1],[/^Evolução na corrida/,"analise",2],[/^FC em repouso/,"analise",3],[/^Sono por fases/,"analise",4],[/^Todos os dias/,"analise",5],[/^Horas por mês/,"analise",6],[/^Records/,"analise",7,1],[/^O teu ano/,"analise",8,1],[/^Cadência/,"analise",9,1],[/^Evolução do peso/,"analise",10,1],
+ [/^Outras análises/,"analise",0],[/^Intensidade da/,"analise",1],[/^Evolução na corrida/,"analise",2],[/^FC em repouso/,"analise",3],[/^Sono por fases/,"analise",4],[/^Todos os dias/,"analise",5],[/^Horas por mês/,"analise",6],[/^Records/,"analise",7,1],[/^Cadência/,"analise",9,1],[/^Evolução do peso/,"analise",10,1],
 
  [/^Licença federativa/,"mais",0],[/^Ligação/,"mais",1],[/^O atleta/,"mais",2],[/^Objetivo/,"mais",3],[/^Que provas queres/,"mais",4,1],[/^O teu perfil/,"mais",5,1],[/^Testes e zonas/,"mais",6,1],[/^Sapatilhas/,"mais",7,1],[/^Instalar/,"mais",8],[/^Cópia de segurança/,"mais",9,1],[/^Conta e dados/,"mais",10,1],[/^Resumo para/,"mais",11,1]];
 const oOpen={};

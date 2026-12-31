@@ -65,16 +65,37 @@ function preview(out,w){const x={sport:["swim","bike","run","strength","brick"].
  c.flags.forEach(t=>box.append(el("div","⚠ "+t)));if(c.adjusted)box.append(el("div","Sugestão: "+c.adjusted,"mut"));
  bt.onclick=async()=>{const m=swim?+met.value||0:0,n=+min.value||(m?estMin(m):0);if(!date.value||!(n>0)){bt.textContent=swim?"Falta a data ou os metros":"Falta a data ou os minutos";return}bt.disabled=true;await addPlan({date:date.value,sport:x.sport,minutes:n,title:x.title,km:m?m/1000:x.km||null,steps:x.steps});bt.textContent="Guardado"};box.append(bt);out.append(box)}
 /* gráficos */
-function line(id,labels,series,fmt,split){const box=$(id);box.textContent="";const vals=series.flatMap(s=>s.v).filter(v=>v!=null);if(vals.length<2){box.append(el("p","Ainda não há dados suficientes.","mut"));return}
- let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.15||1;lo-=pad;hi+=pad;const n=labels.length,X=i=>44+i*308/Math.max(1,n-1),Y=v=>130-(v-lo)/(hi-lo)*120;
+function line(id,labels,series,fmt,split,minSpan){const box=$(id);box.textContent="";const vals=series.flatMap(s=>s.v).filter(v=>v!=null);if(vals.length<2){box.append(el("p","Ainda não há dados suficientes.","mut"));return}
+ let lo=Math.min(...vals),hi=Math.max(...vals);
+ /* escala mínima, para pequenas variações não parecerem grandes saltos */
+ if(minSpan&&hi-lo<minSpan){const c=(lo+hi)/2;lo=c-minSpan/2;hi=c+minSpan/2}
+ const pad=(hi-lo)*.15||1;lo-=pad;hi+=pad;const n=labels.length,X=i=>44+i*308/Math.max(1,n-1),Y=v=>130-(v-lo)/(hi-lo)*120;
  let s='<svg viewBox="0 0 360 150" role="img">';for(const g of[lo+pad,(lo+hi)/2,hi-pad])s+='<line x1="44" x2="352" y1="'+Y(g)+'" y2="'+Y(g)+'" stroke="var(--line)"/><text x="0" y="'+(Y(g)+4)+'">'+fmt(g)+'</text>';
  series.forEach(se=>{let a="",b="";se.v.forEach((v,i)=>{if(v==null)return;const p=X(i)+","+Y(v)+" ";if(split==null||i<=split)a+=p;if(split!=null&&i>=split)b+=p});s+='<polyline fill="none" stroke="var(--'+se.c+')" stroke-width="2" points="'+a+'"/><polyline fill="none" stroke="var(--'+se.c+')" stroke-width="2" stroke-dasharray="4 4" points="'+b+'"/>'});
  s+='<text x="44" y="146">'+labels[0]+'</text><text x="352" y="146" text-anchor="end">'+labels[n-1]+'</text></svg>';
  const d=el("div"),tip=el("div","Toca no gráfico para ver os valores.","mut");d.innerHTML=s;const show=e=>{const r=d.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round(((e.clientX-r.left)/r.width*360-44)/308*(n-1))));tip.textContent=labels[i]+": "+series.map(se=>se.n+" "+(se.v[i]==null?"–":fmt(se.v[i]))).join(" · ")};d.onclick=show;d.onpointermove=show;
  const key=el("div",null,"row mut");series.forEach(se=>{const k=el("span"),dot=el("i",null,"key");dot.style.background="var(--"+se.c+")";k.append(dot,se.n);key.append(k)});box.append(key,d,tip)}
 const dm=d=>d.getDate()+"/"+(d.getMonth()+1);
-function charts(){const W=[],E=[];for(let i=11;i>=0;i--){const l=done().filter(a=>a.sport=="run"&&a.hr&&a.km&&age(a)>=i*7&&age(a)<(i+1)*7),d=new Date(today());d.setDate(d.getDate()-i*7);W.push(dm(d));
-  E.push(l.length?1000*sum(l,a=>a.hr*a.min)/sum(l,a=>a.min)/(sum(l,a=>a.km*1000)/sum(l,a=>a.min))/(LT()*.87)*60:null)}
- line("cRun",W,[{n:"Ritmo estimado em Z2 (mais baixo é melhor)",c:"run",v:E}],fp);
+/* cores de melhor, pior e igual */
+const C_UP="#3ecf8e",C_DOWN="#ff6b6b",C_SAME="#f5c542";
+/* todo o histórico: os treinos recentes da lista atual e os mais antigos do histórico completo */
+const allDone=()=>{const cut=iso(new Date(Date.now()-200*DAY));return done().concat((typeof pAll!="undefined"&&pAll||[]).filter(a=>a.min>0&&a.date<cut))};
+/* mês incompleto: o que está em curso, ou o primeiro do histórico se os dados começam depois do dia 7 */
+function partialMonth(ym){if(ym==iso(today()).slice(0,7))return true;const first=allDone().reduce((a,x)=>!a||x.date<a?x.date:a,"");return ym==first.slice(0,7)&&+first.slice(8,10)>7}
+const median=l=>{const s=[...l].sort((a,b)=>a-b),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const hrRest=()=>{const l=daily.filter(d=>d.rhr&&age(d)<90).map(d=>+d.rhr);return l.length?median(l):55};
+const Z2HR=()=>Math.round(LT()*.87);
+/* ritmo à FC de Z2 nas 6 semanas que acabaram há "end" dias. Conta a FC acima da de repouso (a velocidade não é
+   proporcional à FC total) e usa o valor do meio, para um treino fora do comum não mexer no resultado. */
+function z2Pace(end){const rest=hrRest(),l=done().filter(a=>a.sport=="run"&&!a.indoor&&a.min>=20&&a.km>0&&a.hr>=LT()*.65&&a.hr<=LT()*1.06&&age(a)>=end&&age(a)<end+42)
+ .map(a=>(a.mov||a.min)*60/a.km*(a.hr-rest)/(Z2HR()-rest));return l.length>=4?{v:median(l),n:l.length}:null}
+function charts(){const W=[],E=[];for(let i=11;i>=0;i--){const d=today();d.setDate(d.getDate()-i*7);W.push(dm(d));const p=z2Pace(i*7);E.push(p?p.v:null)}
+ line("cRun",W,[{n:"Ritmo estimado a "+Z2HR()+" bpm, Z2 (mais baixo é melhor)",c:"run",v:E}],fp,null,40);
+ const box=$("cRun"),now=z2Pace(0),before=z2Pace(42);
+ if(now){const h=el("div");h.append(el("div",fp(now.v)+" /km a "+Z2HR()+" bpm","big"));
+  if(before){const d=Math.round(before.v-now.v),same=Math.abs(d)<5,t=el("div",same?"Igual às 6 semanas anteriores":Math.abs(d)+" s/km "+(d>0?"mais rápido":"mais lento")+" que nas 6 semanas anteriores");t.style.color=same?C_SAME:d>0?C_UP:C_DOWN;h.append(t)}
+  box.prepend(h);box.append(el("p","Cada ponto junta as corridas ao ar livre das 6 semanas até essa data (agora "+now.n+") e usa o valor do meio, por isso um dia mau quase não conta. Ficam de fora a passadeira, menos de 20 min e esforços máximos.","mut"))}
+ else box.append(el("p","São precisas pelo menos 4 corridas ao ar livre com FC em 6 semanas.","mut"));
+ if(!+profile.lthr)box.append(el("p","⚠ A FC de Z2 é estimada: preenche a FC no limiar em Mais → O teu perfil.","mut"));
  const d1=3600/TP(),t=km=>{const s=Math.round(3600*Math.pow(km/d1,1.06));return fp(s)};$("pred").textContent="Estimativa pelo teu limiar, sem prova antes: 5 km "+t(5)+" · 10 km "+t(10)+" (min:s). Em triatlo ou duatlo conta com mais lento."}
 function coach(){proposals();charts()}

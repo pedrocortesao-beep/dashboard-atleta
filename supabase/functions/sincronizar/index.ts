@@ -36,7 +36,7 @@ function activity(a: any, user: string) {
   return { user_id: user, id: String(a.activityId), date: a.startTimeLocal.slice(0, 10), sport: s, name: a.activityName ?? null,
     minutes: a.duration ? r2(a.duration / 60) : 0, moving: s === "swim" && a.movingDuration ? r2(a.movingDuration / 60) : null,
     km: Math.round(a.distance ?? 0) / 1000, hr: a.averageHR ? Math.round(a.averageHR) : null,
-    indoor: key.includes("indoor") || key.includes("virtual"), zones: z.some(Boolean) ? z : null,
+    indoor: /indoor|virtual|treadmill/.test(key), zones: z.some(Boolean) ? z : null,
     max_hr: a.maxHR ? Math.round(a.maxHR) : null, power: a.avgPower ? Math.round(a.avgPower) : null,
     cadence: Math.round((s === "run" ? a.averageRunningCadenceInStepsPerMinute : s === "bike" ? a.averageBikingCadenceInRevPerMinute : 0) ?? 0) || null };
 }
@@ -104,8 +104,8 @@ export async function sync(user: string, apiKey: string, daysBack: number) {
     const s = await r.text(); return s ? JSON.parse(s) : null;
   };
   const end = Date.now(), start = end - daysBack * DAY, acts: any[] = [], days: Days = {}, missing: string[] = [];
-  // Na importação completa trazem-se 13 meses de treinos, para comparar com o mês homólogo.
-  const actStart = daysBack >= 180 ? end - 400 * DAY : start;
+  // Na importação completa trazem-se os treinos desde 1 de janeiro do ano anterior, para comparar anos e meses homólogos.
+  const actStart = daysBack >= 180 ? Date.UTC(new Date(end).getUTCFullYear() - 1, 0, 1) : start;
   for (let page = 0; ; page += 50) {
     const b = (await get(`/activitylist-service/activities/search/activities?start=${page}&limit=50&startDate=${iso(actStart)}&endDate=${iso(end)}`)) ?? [];
     acts.push(...b.map((a: any) => activity(a, user))); if (b.length < 50) break;

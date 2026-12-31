@@ -24,12 +24,8 @@
   line(f.past,0,"var(--swim)");if(b)line([f.now,...b],now,GOOD,"7 4");else line([f.now,...a],now,"var(--mut)","2 5");
   add("circle",{cx:X(now),cy:Y(f.now),r:4,fill:"var(--swim)"});add("text",{x:X(now)-4,y:12,"text-anchor":"end",fill:"var(--mut)","font-size":11}).textContent="hoje";
   add("text",{x:W-4,y:12,"text-anchor":"end",fill:"var(--mut)","font-size":11}).textContent="+8 semanas";return svg}
- /* tendência do ritmo de corrida com o mesmo esforço: só com dados suficientes, e com limite de ±4% */
- function runTrend(){const l=between(done().filter(a=>a.sport=="run"&&a.hr&&a.km&&!a.indoor&&a.min>=15),0,84);if(l.length<8)return null;
-  const p=l.map(a=>[-age(a),a.km*1000/(a.mov||a.min)/a.hr]),mx=sum(p,q=>q[0])/p.length,my=sum(p,q=>q[1])/p.length,den=sum(p,q=>(q[0]-mx)**2);
-  if(!den||Math.max(...l.map(age))-Math.min(...l.map(age))<42)return null;
-  const slope=sum(p,q=>(q[0]-mx)*(q[1]-my))/den,ch=Math.max(-.04,Math.min(.04,slope*56/my));
-  const hr=Math.round(sum(l,a=>a.hr)/l.length),sec=1000/((my-slope*mx)*hr)*60;return{hr,now:sec,then:sec/(1+ch),ch:ch*100}}
+ /* a mesma estimativa do gráfico "Evolução na corrida", projetada 8 semanas e limitada a ±4% */
+ function runTrend(){const a=z2Pace(0),b=z2Pace(42);if(!a||!b)return null;const ch=Math.max(-.04,Math.min(.04,(b.v/a.v-1)*8/6));return{hr:Z2HR(),then:a.v/(1+ch)}}
  const mmss=s=>Math.floor(Math.round(s)/60)+":"+String(Math.round(s)%60).padStart(2,"0")+" /km";
  function draw(){box.textContent="";const d=done();if(d.length<5){box.append(el("p","São precisos mais treinos para comparar e prever. Cada um conta.","mut"));return}
     /* 2. forma prevista */
@@ -39,7 +35,7 @@
    if(v<-3)box.append(el("div","Esta semana do plano é mais leve que o teu mês. Se é semana de descarga, está certo.","mut"));
    if(pl>cur*1.3)box.append(el("div","O plano pede muito mais do que tens feito: sobe aos poucos.","mut"))}
   else{const v=pct(cur);box.append(tint(el("div","Ao ritmo do último mês: condição física "+sg(v),"big"),v>0?GOOD:v<0?BAD:"var(--ink)"),el("div","Importa o plano da semana (Treino → Plano do treinador) para veres a previsão com ele.","mut"))}
-  const t=runTrend();if(t)box.append(el("p","Corrida a "+t.hr+" bpm: hoje cerca de "+mmss(t.now)+"; se a tendência das últimas 12 semanas continuar, "+mmss(t.then)+"."));
+  const t=runTrend();if(t)box.append(el("p","Corrida: se a tendência continuar, cerca de "+mmss(t.then)+" a "+t.hr+" bpm daqui a 8 semanas."));
   /* 3. motivação assente nos números */
   let streak=0;const mon=qMon(today()),has=i=>d.some(a=>a.date>=iso(qAdd(mon,-7*i))&&a.date<=iso(qAdd(mon,6-7*i)));for(let i=has(0)?0:1;i<30&&has(i);i++)streak++;
   const week=d.filter(a=>a.date>=iso(mon)).length,usual=Math.max(1,Math.round(between(d,0,28).length/4));

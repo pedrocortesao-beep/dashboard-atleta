@@ -67,9 +67,9 @@ function xCalendar(box){const d=done();if(!d.length)return;const s=xSec(box,"Tod
  s.append(el("div",xN(tot/60,1)+" h em "+n+" dias ativos","big"));
  const wk=aWeeks(8),avg=aAvg(wk);if(avg>0&&aSd(wk)/avg>.35)s.append(el("p","⚠ O volume varia muito: nas últimas 8 semanas completas foi de "+xN(Math.min(...wk),1)+" a "+xN(Math.max(...wk),1)+" h. A consistência conta mais do que uma semana grande."));const g=xSvg(93,c,"Calendário de treino"),tip=el("div","Toca num dia para ver quanto treinaste. Mais claro = mais tempo.","mut");
  g.onclick=g.onpointermove=e=>{const t=e.target.dataset.t;if(t)tip.textContent=t};s.append(g,tip)}
-function xMonths(box){const d=done();if(!d.length)return;const M=[];for(let i=11;i>=0;i--){const x=today();x.setDate(1);x.setMonth(x.getMonth()-i);const k=iso(x).slice(0,7),l=d.filter(a=>a.date.startsWith(k));if(l.length||M.length)M.push({n:x.toLocaleDateString("pt-PT",{month:"short"}),v:["swim","bike","run","strength"].map(sp=>sum(l.filter(a=>a.sport==sp),a=>a.min)/60)})}
+function xMonths(box){const d=allDone();if(!d.length)return;const M=[];for(let i=11;i>=0;i--){const x=today();x.setDate(1);x.setMonth(x.getMonth()-i);const k=iso(x).slice(0,7),l=d.filter(a=>a.date.startsWith(k));if(l.length||M.length)M.push({n:x.toLocaleDateString("pt-PT",{month:"short"}).replace(".","")+(partialMonth(k)?"*":""),v:["swim","bike","run","strength"].map(sp=>sum(l.filter(a=>a.sport==sp),a=>a.min)/60)})}
  const s=xSec(box,"Horas por mês");s.append(xKey([["Natação",xC.swim],["Ciclismo",xC.bike],["Corrida",xC.run],["Força",xC.strength]]));
- xStack(s,M.map(m=>m.n),M.map(m=>m.v),[xC.swim,xC.bike,xC.run,xC.strength],i=>M[i].n+": "+xN(sum(M[i].v,x=>x),1)+" h","Horas por mês")}
+ xStack(s,M.map(m=>m.n),M.map(m=>m.v),[xC.swim,xC.bike,xC.run,xC.strength],i=>M[i].n+": "+xN(sum(M[i].v,x=>x),1)+" h","Horas por mês");if(M.some(m=>m.n.endsWith("*")))s.append(el("p","* mês incompleto (em curso, ou com dados só desde meio do mês).","mut"))}
 /* barra de separadores no fundo */
 let xTab="inicio",xShow=30,xListSport="all";
 const xTabs=[["inicio","Hoje","M3 11l9-8 9 8M5 10v10h14V10"],["treino","Treino","M3 12h4l3-8 4 16 3-8h4"],["prova","Prova","M5 21V4h13l-3 4 3 4H5"],["analise","Análises","M4 20V11m6 9V4m6 16v-6m4 6H3"],["mais","Mais","M4 6h16M4 12h16M4 18h16"]];

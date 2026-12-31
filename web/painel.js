@@ -80,7 +80,7 @@
    row.append(d,list);mBox.append(row)}
   const l=mine(all_);if(l.length)xZones(mBox,l);else none(mBox,"Sem treinos desta modalidade neste período.")}
 
- function trends(){const M=[];for(let i=5;i>=0;i--){const d=today();d.setDate(1);d.setMonth(d.getMonth()-i);M.push([d.toLocaleDateString("pt-PT",{month:"short"}).replace(".",""),iso(d).slice(0,7)])}
+ function trends(){const M=[];for(let i=5;i>=0;i--){const d=today();d.setDate(1);d.setMonth(d.getMonth()-i);M.push([d.toLocaleDateString("pt-PT",{month:"short"}).replace(".","")+(partialMonth(iso(d).slice(0,7))?"*":""),iso(d).slice(0,7)])}
   const lab=M.map(m=>m[0]),month=(k,ok_)=>M.map(m=>done().filter(a=>a.sport==k&&a.date.startsWith(m[1])&&ok_(a))),T=a=>a.mov||a.min;
   const g=el("div",null,"grid");g.style.gridTemplateColumns="repeat(auto-fit,minmax(min(420px,100%),1fr))";vBox.append(g);
   const add=(id,title,c,v,fmt)=>{if(v.filter(x=>x!=null).length<2)return false;const cell=el("div");cell.append(el("b",title));g.append(cell);chart(cell,id,lab,[{n:"média de cada mês",c,v}],fmt);return true};
@@ -91,6 +91,7 @@
    any=(pw.filter(l=>l.length).length>1?add("pBike","Ciclismo: potência média (W)","bike",pw.map(l=>l.length?sum(l,a=>a.power*a.min)/sum(l,a=>a.min):null),v=>xN(v))
     :add("pBike","Ciclismo: velocidade média (km/h)","bike",month("bike",a=>a.km>0&&!a.indoor).map(l=>l.length?sum(l,a=>a.km)/(sum(l,T)/60):null),v=>xN(v,1)))||any}
   if(sport=="all"||sport=="run"){any=add("pVo2","VO₂ máximo","bike",M.map(m=>{const l=daily.filter(d=>d.vo2!=null&&d.date.startsWith(m[1]));return l.length?+l[l.length-1].vo2:null}),v=>xN(v,1))||any}
+  if(any&&M.some(m=>m[0].endsWith("*")))vBox.append(el("p","* mês incompleto (em curso, ou com dados só desde meio do mês).","mut"));
   if(!any)none(vBox,sport=="strength"?"A força não tem indicador de evolução.":"São precisos pelo menos 2 meses com treinos.")}
 
  function recovery(){const n=Math.max(14,days),ds=[...Array(n)].map((_,i)=>iso(xBack(n-1-i))),by=Object.fromEntries(daily.map(d=>[d.date,d])),lab=ds.map(d=>xDm(day(d)));
