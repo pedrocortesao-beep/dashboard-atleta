@@ -43,10 +43,8 @@ function wSame(r,name){const a=wNorm(r[2]),b=wNorm(name),kind=t=>(t.match(/duatl
  const bare=t=>t.replace(/\([^)]*\)/g,"").replace(/\b[ivxl]+\b/g,"").replace(/\b(duatlo|triatlo|aquatlo|cross|de|do|da|dos|das|cidade)\b/g,"").replace(/[^a-z0-9]+/g," ").trim();
  const place=r[4]&&r[3]?wNorm(r[3].split(" · ")[0]):"",keys=[bare(a),/sprint|campeonato|definir|media|classica|bmx|btt|distancias/.test(place)?"":place].filter(k=>k.length>3);
  return keys.some(k=>b.includes(k))}
-function wLast(r){const l=xResults().filter(x=>x.date<iso(today())&&wSame(r,x.name)).sort((a,b)=>b.date.localeCompare(a.date))[0];
- return l?"Última vez: "+day(l.date).toLocaleDateString("pt-PT")+" · "+l.time+(l.position?" · "+l.position:""):"Sem resultado teu registado (junta em «Provas: os teus resultados»)"}
 function wNear(r){if(r[1].slice(0,4)!="2027")return"";const d=day(r[1]),l=wYouth.map(([date,n])=>({n,k:Math.round((day(date)-d)/DAY)})).filter(x=>Math.abs(x.k)<=1);
  return l.length?l.map(x=>"Prova jovem "+(x.k==0?"no mesmo dia":x.k<0?"no dia anterior":"no dia seguinte")+": "+x.n).join(" · "):"Sem prova jovem confirmada na véspera, no dia ou no dia seguinte"}
 /* tempos da edição de 2026 (fontes em «Provas: tempos de anos anteriores») */
 const wPrev={f1:"2026: vencedor 1:14:22 · vencedora 1:34:46",f2:"2026: vencedor 55:08",f3:"2026: vencedor 55:15 · vencedora 1:05:17",f4:"2026: vencedor 55:02 · vencedora 1:02:50"};
-const wFacts=r=>[wGroup(r),wPrev[r[0]],wLast(r),wNear(r)].filter(Boolean).map(t=>el("div",t,"mut"));
+const wFacts=r=>[wGroup(r),wNear(r)].filter(Boolean).map(t=>el("div",t,"mut"));

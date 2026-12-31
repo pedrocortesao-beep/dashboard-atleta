@@ -44,7 +44,7 @@ function qChip(p){const s=el("span"),i=el("i",null,"key");i.style.background=qPh
 function qNow(top){const w=qWeeks();if(!qRaces().length)return;const i=w.findIndex(x=>x.key==iso(qMon(today()))),cur=w[i<0?0:i];if(!cur)return;
  const s=el("section");s.append(el("h2",i<0?"A época 2027 começa assim":"O foco desta semana"));const h=top.querySelector(".hero");h?h.after(s):top.prepend(s);
  s.append(el("div",qPhases[cur.phase][0],"big"),el("p",qPhases[cur.phase][3]));const t=qHours(cur.phase);
- if(t!=null)s.append(xBarRow("Horas",i<0?0:Math.min(1,qReal(cur)/t),qPhases[cur.phase][1],i<0?"alvo "+xN(t,1)+" h":xN(qReal(cur),1)+" de "+xN(t,1)+" h"))}
+ if(t!=null)s.append(xBarRow("Horas",i<0?0:Math.min(1,qReal(cur)/t),qPhases[cur.phase][1],i<0?"alvo "+xN(t,1)+" h":xN(qReal(cur),1)+" de "+xN(t,1)+" h"),el("div","Divisão de referência: "+[["bicicleta",.45],["corrida",.35],["natação",.2]].map(([n,f])=>n+" "+dur(Math.round(t*60*f/5)*5)).join(" · ")+". O plano do treinador manda.","mut"))}
 function qIcs(){const esc=t=>String(t).replace(/[\\;,]/g,m=>"\\"+m).replace(/\n/g," "),d=x=>x.replace(/-/g,""),L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Dashboard do Atleta//PT"];
  for(const r of qRaces())L.push("BEGIN:VEVENT","UID:"+r[0]+"-2027@dashboard-atleta","DTSTAMP:"+d(iso(today()))+"T000000Z","DTSTART;VALUE=DATE:"+d(r[1]),"DTEND;VALUE=DATE:"+d(iso(qAdd(day(r[1]),1))),"SUMMARY:"+esc("["+qP(r)+"] "+r[2]),"DESCRIPTION:"+esc(r[3]||""),"END:VEVENT");
  L.push("END:VCALENDAR");const a=el("a");a.href=URL.createObjectURL(new Blob([L.join("\r\n")],{type:"text/calendar"}));a.download="provas-2027.ics";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}

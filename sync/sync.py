@@ -100,8 +100,10 @@ def upsert(table, rows, conflict):
 
 def collect(client, start, end, user):
     acts, page = [], 0
+    # na importação completa: 13 meses de treinos, para comparar com o mês homólogo
+    first = end - timedelta(days=400) if (end - start).days >= 180 else start
     while True:
-        batch = client.search_activities(start=page, limit=50, start_date=start, end_date=end) or []
+        batch = client.search_activities(start=page, limit=50, start_date=first, end_date=end) or []
         acts += [{**activity(a), "user_id": user} for a in batch]
         if len(batch) < 50: break
         page += 50

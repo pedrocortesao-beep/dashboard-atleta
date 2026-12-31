@@ -104,8 +104,10 @@ export async function sync(user: string, apiKey: string, daysBack: number) {
     const s = await r.text(); return s ? JSON.parse(s) : null;
   };
   const end = Date.now(), start = end - daysBack * DAY, acts: any[] = [], days: Days = {}, missing: string[] = [];
+  // Na importação completa trazem-se 13 meses de treinos, para comparar com o mês homólogo.
+  const actStart = daysBack >= 180 ? end - 400 * DAY : start;
   for (let page = 0; ; page += 50) {
-    const b = (await get(`/activitylist-service/activities/search/activities?start=${page}&limit=50&startDate=${iso(start)}&endDate=${iso(end)}`)) ?? [];
+    const b = (await get(`/activitylist-service/activities/search/activities?start=${page}&limit=50&startDate=${iso(actStart)}&endDate=${iso(end)}`)) ?? [];
     acts.push(...b.map((a: any) => activity(a, user))); if (b.length < 50) break;
   }
   await Promise.all(METRICS.map(async ([label, path, fields]) => {   // uma métrica em falta não trava o resto

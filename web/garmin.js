@@ -7,7 +7,7 @@ async function garmin(){const out=$("gst");try{const s=ok(await sb.rpc("garmin_s
 let gSaved=null,gEdit=false;
 function gShow(s){gSaved=s||null;const have=!!gSaved&&!gEdit,form=$("gf");let box=$("gsaved");
  if(!box){box=el("div");box.id="gsaved";const i=el("input");i.value="••••••••••••••••";i.readOnly=true;i.setAttribute("aria-label","Chave do Garmin guardada");
-  const row=el("p",null,"row"),full=el("button","Trazer os últimos 6 meses"),sw=el("button","Substituir chave"),del=el("button","Remover chave");for(const b of[full,sw,del])b.type="button";
+  const row=el("p",null,"row"),full=el("button","Trazer o histórico (13 meses)"),sw=el("button","Substituir chave"),del=el("button","Remover chave");for(const b of[full,sw,del])b.type="button";
   full.onclick=()=>{syncNow(full,true);$("syncmsg").scrollIntoView({block:"center"})};sw.onclick=()=>{gEdit=true;gShow(gSaved);$("gk").focus()};del.onclick=()=>{if(confirm("Remover a chave do Garmin?"))setKey("")};
   row.append(full,sw,del);box.append(el("div","✓ Chave guardada. Não precisas de a voltar a escrever.","mut"),i,row);form.before(box)}
  box.hidden=!have;form.hidden=have;$("gdel").hidden=!gSaved}

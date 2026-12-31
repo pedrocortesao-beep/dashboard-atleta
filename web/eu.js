@@ -33,7 +33,7 @@ function eWeight(box){const l=eWeights();if(l.length<2)return;const s=xSec(box,"
  s.append(xSvg(140,c,"Evolução do peso"))}
 /* cadência e potência: médias ponderadas pela duração */
 const eMean=(l,k)=>{const x=l.filter(a=>a[k]);return x.length?sum(x,a=>a[k]*a.min)/sum(x,a=>a.min):null};
-function eCadence(box){const rows=[];for(const [sp,k,label,unit] of[["run","cadence","Cadência de corrida"," ppm"],["bike","cadence","Cadência na bicicleta"," rpm"],["bike","power","Potência média na bicicleta"," W"],["run","power","Potência média a correr"," W"]]){
+function eCadence(box){const rows=[];for(const [sp,k,label,unit] of[["run","cadence","Cadência de corrida"," ppm"],["bike","cadence","Cadência na bicicleta"," rpm"],["run","power","Potência média a correr"," W"]]){
   const l=done().filter(a=>a.sport==sp),now=eMean(l.filter(a=>age(a)<56),k),old=eMean(l.filter(a=>age(a)>=56&&age(a)<200),k);
   if(now)rows.push([label,xN(now)+unit,old?"antes: "+xN(old)+unit:"sem dados anteriores"])}
  if(!rows.length)return;const s=xSec(box,"Cadência e potência");for(const [l,v,o] of rows){const r=el("div",null,"race"),i=el("div");i.append(el("div",l),el("div",o,"mut"));r.append(i,el("div",v,"big"));s.append(r)}

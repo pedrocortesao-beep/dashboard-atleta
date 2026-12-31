@@ -28,8 +28,7 @@ function mPredict(r){const du=/duatlo/i.test(r[2]),cross=/cross/i.test(r[2]),D=r
 function mForecast(box){const r=aNext(),p=r&&mPredict(r);if(!p)return;
  const s=xSec(box,"Previsão de tempo");s.append(el("div",r[2],"mut"));
  if(p.miss){s.append(el("p","Faltam dados recentes de "+p.miss.join(" e ")+" para fazer a previsão.","mut"));return}
- s.append(el("div",mTime(p.lo)+" a "+mTime(p.hi),"huge"));for(const [n,m] of p.parts){const x=el("div",null,"race");x.append(el("span",n),el("b","~"+mTime(m)));s.append(x)}
- const last=xResults().filter(x=>x.date<iso(today())&&wSame(r,x.name)).sort((a,b)=>b.date.localeCompare(a.date))[0];if(last)s.append(el("p","A tua última vez: "+last.time+" ("+day(last.date).toLocaleDateString("pt-PT")+")."));
+ s.append(el("div","Parciais da previsão que está no separador Hoje.","mut"));for(const [n,m] of p.parts){const x=el("div",null,"race");x.append(el("span",n),el("b","~"+mTime(m)));s.append(x)}
  s.append(el("p","Estimativa grosseira pelo teu limiar e pelos treinos dos últimos meses."+(p.rough?" Sem treinos de BTT registados: usei três quartos da tua velocidade de estrada.":p.cross?" Em BTT o terreno muda muito o resultado.":"")+" Não uses como ritmo a cumprir.","mut"))}
 /* material */
 function mKm(g){const sp=g.type=="shoes"?"run":"bike";return(+g.start||0)+sum((pAll||[]).filter(a=>a.sport==sp&&a.date>=g.from&&(!g.to||a.date<=g.to)&&!(sp=="bike"&&a.indoor)),a=>a.km)}
@@ -51,20 +50,4 @@ function mTests(box){const s=xSec(box,"Testes e zonas"),l=[...mData.tests].sort(
  const msg=el("div",null,"mut"),b=el("button","Guardar teste");b.onclick=()=>{const m=pc.value.trim().match(/^(\d{1,2}):([0-5]\d)$/),h=+hr.value;if(!date.value||(pc.value.trim()&&!m)||(!m&&!(h>0))){msg.textContent="Indica a data e o ritmo (ex.: 4:50) ou a FC.";return}
   mData.tests=[...mData.tests,{date:date.value,pace:m?+m[1]*60+ +m[2]:null,lthr:h||null}];mSave("tests")};
  det.append(g,el("p"),b,msg);s.append(det,el("p","\"Usar\" passa esses valores para o perfil, e as zonas são recalculadas.","mut"));mNote(s)}
-/* balanço da semana: a atual ao domingo, senão a anterior */
-function mWeek(box){const now=today(),mon=qMon(now);if(now.getDay()!=0)mon.setDate(mon.getDate()-7);const a=iso(mon),b=iso(qAdd(mon,6)),p=iso(qAdd(mon,-7));
- const l=done().filter(x=>x.date>=a&&x.date<=b),before=done().filter(x=>x.date>=p&&x.date<a),h=sum(l,x=>x.min)/60,h0=sum(before,x=>x.min)/60,L=[];
- const s=xSec(box,"Balanço semanal");s.append(el("div",qDay(mon)+" a "+qDay(qAdd(mon,6)),"mut"),el("div",xN(h,1)+" h · "+l.length+(l.length==1?" treino":" treinos"),"big"));
- L.push("Semana anterior: "+xN(h0,1)+" h.");const by=["swim","bike","run","strength"].map(k=>[NAMES[k],sum(l.filter(x=>x.sport==k),x=>x.min)]).filter(x=>x[1]);if(by.length)L.push(by.map(x=>x[0]+" "+dur(x[1])).join(" · "));
- const planned=plan.filter(x=>x.date>=a&&x.date<=b&&!x.skip),missed=planned.filter(x=>x.date<iso(now)&&!l.some(y=>y.date==x.date&&(y.sport==x.sport||x.sport=="brick")));
- if(planned.length)L.push("Plano: "+(planned.length-missed.length)+" de "+planned.length+" treinos"+(missed.length?". Falhou: "+missed.map(x=>x.title||NAMES[x.sport]).join(", "):"")+".");
- const avg=(k,x,y)=>{const v=daily.filter(d=>d[k]!=null&&d.date>=x&&d.date<=y).map(d=>+d[k]);return v.length?sum(v,q=>q)/v.length:null};
- for(const [k,n,u,dec] of[["sleep_h","Sono"," h",1],["hrv","VRC"," ms",0],["rhr","FC em repouso"," bpm",0]]){const v=avg(k,a,b),o=avg(k,p,iso(qAdd(mon,-1)));if(v!=null)L.push(n+": "+xN(v,dec)+u+(o!=null?" (antes "+xN(o,dec)+")":""))}
- for(const t of L)s.append(el("div",t));
- const next=qAdd(mon,7),w=qWeeks().find(x=>x.key==iso(next));const h2=el("h2","Semana seguinte");h2.style.marginTop="12px";s.append(h2);
- let target=w&&qRaces().length?qHours(w.phase):null;if(target==null&&qBase()!=null)target=Math.round(qBase()*2)/2;
- if(w&&qRaces().length)s.append(el("div",qPhases[w.phase][0]+": "+qPhases[w.phase][3],"mut"));
- if(target==null){s.append(el("p","Faltam semanas de treino para propor um volume.","mut"));return}
- s.append(el("div","Cerca de "+xN(target,1)+" h","big"));for(const [n,f] of[["Bicicleta",.45],["Corrida",.35],["Natação",.2]])s.append(xBarRow(n,f,"var(--bike)",dur(Math.round(target*60*f/5)*5)));
- s.append(el("p","Divisão de referência para duatlo e triatlo. O plano do treinador manda.","mut"))}
-function mSections(top){mLoad();mForecast(top);mGear(top);mTests(top);mWeek(top)}
+function mSections(top){mLoad();mForecast(top);mGear(top);mTests(top)}

@@ -1,5 +1,5 @@
 /* Regras de treino, leitura de fotos, propostas e previsão. Usa as variáveis globais de index.html. */
-const ZR=[[1.29,1.45],[1.14,1.29],[1.06,1.14],[.99,1.06],[.90,.99]], IFZ=[.65,.75,.85,.97,1.05];
+const ZR=[[1.29,1.45],[1.14,1.29],[1.06,1.14],[.99,1.06],[.90,.99]];
 const TP=()=>+profile.tpace||300, LT=()=>+profile.lthr||Math.round(hrMax()*.87);
 const fp=s=>{s=Math.round(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const zoneOf=p=>{const r=p/TP();return r>1.29?1:r>1.14?2:r>1.06?3:r>=.99?4:5};
@@ -73,16 +73,8 @@ function line(id,labels,series,fmt,split){const box=$(id);box.textContent="";con
  const d=el("div"),tip=el("div","Toca no gráfico para ver os valores.","mut");d.innerHTML=s;const show=e=>{const r=d.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round(((e.clientX-r.left)/r.width*360-44)/308*(n-1))));tip.textContent=labels[i]+": "+series.map(se=>se.n+" "+(se.v[i]==null?"–":fmt(se.v[i]))).join(" · ")};d.onclick=show;d.onpointermove=show;
  const key=el("div",null,"row mut");series.forEach(se=>{const k=el("span"),dot=el("i",null,"key");dot.style.background="var(--"+se.c+")";k.append(dot,se.n);key.append(k)});box.append(key,d,tip)}
 const dm=d=>d.getDate()+"/"+(d.getMonth()+1);
-function charts(){const first=Math.max(0,...done().map(age)),future=plan.filter(x=>!x.skip&&day(x.date)>today()),end=Math.max(0,...future.map(x=>Math.round((day(x.date)-today())/DAY)));
- let ctl=0,atl=0;const L=[],C=[],A=[];for(let o=-first;o<=end;o++){const d=new Date(today());d.setDate(d.getDate()+o);const k=iso(d);
-  let l=sum(done().filter(a=>a.date==k),load);if(o>0)l=sum(future.filter(x=>x.date==k),x=>{const i=IFZ[(zTitle(x.title)||2)-1];return x.min/60*i*i*100});
-  ctl+=(l-ctl)/42;atl+=(l-atl)/7;if(o>=-56){L.push(dm(d));C.push(ctl);A.push(atl)}}
- line("cForm",L,[{n:"Forma física",c:"swim",v:C},{n:"Fadiga",c:"run",v:A}],v=>Math.round(v),Math.max(0,L.length-1-end));
- const f=C.at(-1)-A.at(-1);$("fc").textContent=!C.length?"":end?"Se cumprires o plano, em "+L.at(-1)+" o equilíbrio (forma menos fadiga) será "+Math.round(f)+": "+(f>5?"estarás fresco.":f>-15?"carga normal.":"muita fadiga acumulada, reduz."):"Junta treinos ao plano para veres a previsão (linha tracejada).";
- if(first<42)$("fc").textContent+=" Com menos de 6 semanas de histórico, os valores são pouco fiáveis.";
- const W=[],E=[];for(let i=11;i>=0;i--){const l=done().filter(a=>a.sport=="run"&&a.hr&&a.km&&age(a)>=i*7&&age(a)<(i+1)*7),d=new Date(today());d.setDate(d.getDate()-i*7);W.push(dm(d));
+function charts(){const W=[],E=[];for(let i=11;i>=0;i--){const l=done().filter(a=>a.sport=="run"&&a.hr&&a.km&&age(a)>=i*7&&age(a)<(i+1)*7),d=new Date(today());d.setDate(d.getDate()-i*7);W.push(dm(d));
   E.push(l.length?1000*sum(l,a=>a.hr*a.min)/sum(l,a=>a.min)/(sum(l,a=>a.km*1000)/sum(l,a=>a.min))/(LT()*.87)*60:null)}
  line("cRun",W,[{n:"Ritmo estimado em Z2 (mais baixo é melhor)",c:"run",v:E}],fp);
- const v=daily.filter(d=>d.vo2!=null);line("cVo2",v.map(d=>dm(day(d.date))),[{n:"VO₂ máximo",c:"bike",v:v.map(d=>+d.vo2)}],n=>(+n).toFixed(1));
  const d1=3600/TP(),t=km=>{const s=Math.round(3600*Math.pow(km/d1,1.06));return fp(s)};$("pred").textContent="Estimativa pelo teu limiar, sem prova antes: 5 km "+t(5)+" · 10 km "+t(10)+" (min:s). Em triatlo ou duatlo conta com mais lento."}
 function coach(){proposals();charts()}

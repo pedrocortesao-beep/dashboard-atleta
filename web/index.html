@@ -29,16 +29,10 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px
 <div id="app" hidden>
 <div class="row" style="margin-top:8px"><button id="sync" type="button">↻ Sincronizar</button><span class="mut" id="syncmsg" role="status"></span></div>
 <div id="xTop"></div><div id="xMore"></div>
-<section><h2>Evolução</h2><div id="verdict" class="big"></div><div class="mut">Últimos 28 dias face aos 28 anteriores.</div><div class="grid" id="tiles" style="margin-top:10px"></div></section>
-<section id="rec" hidden><h2>Recuperação e forma</h2><div id="recb"></div></section>
 <section><h2>Último treino: foi o ajustado?</h2><div id="last"></div></section>
 <section><h2>Próximo treino sugerido</h2><div id="next"></div></section>
 <section><h2>Propostas de corrida</h2><div id="prop"></div></section>
-<section><h2>Forma física e cansaço (gráfico)</h2><div id="cForm"></div><p id="fc"></p></section>
-<section><h2>Evolução na corrida</h2><div id="cRun"></div><p class="mut" id="pred"></p><div id="cVo2"></div></section>
-<section><h2>Horas por semana (12 semanas)</h2>
-<div class="row mut"><span><i class="key" style="background:var(--swim)"></i>Natação</span><span><i class="key" style="background:var(--bike)"></i>Ciclismo</span><span><i class="key" style="background:var(--run)"></i>Corrida</span></div>
-<div id="chart"></div><div class="mut" id="tip">Toca numa barra para ver os valores.</div><details><summary>Ver tabela</summary><table id="tbl"></table></details></section>
+<section><h2>Evolução na corrida</h2><div id="cRun"></div><p class="mut" id="pred"></p></section>
 <section><h2>Provas 2027</h2><div class="mut">Provas para adultos dos calendários nacional e regionais da <a href="https://www.federacao-triatlo.pt/ftp2015/competicoes/calendario/calendario-2027/calendario-nacional-2027/" target="_blank" rel="noopener">Federação de Triatlo de Portugal</a>, copiadas a 28/12/2026. O calendário ainda é provisório e esta lista não se atualiza sozinha: confirma a data antes de te inscreveres.</div><div id="races"></div>
 <details><summary>Adicionar outra prova</summary><div class="grid"><label>Nome<input id="rn"></label><label>Data<input type="date" id="rd"></label></div><p><button id="radd">Adicionar prova</button></p></details></section>
 <div id="xRes"></div>
@@ -83,21 +77,9 @@ function saveState(){sb.from("settings").upsert({user_id:uid,age:+profile.age||4
 function saveRace(r){sb.from("races").upsert({user_id:uid,id:r[0],date:r[1],name:r[2],info:r[3],choice:choices[r[0]]||null},{onConflict:"user_id,id"}).then(ok).catch(fail)}
 $("lf").onsubmit=async e=>{e.preventDefault();const {data,error}=await sb.auth.signInWithPassword({email:$("em").value,password:$("pw").value});if(error){$("status").textContent="Email ou palavra-passe errados.";return}session(data.session)};
 $("out").onclick=async()=>{await sb.auth.signOut({scope:"local"});location.reload()};
-function recov(){const b=$("recb");b.textContent="";const last=k=>[...daily].reverse().find(d=>d[k]!=null);$("rec").hidden=!daily.length;
- for(const [k,l,u] of[["vo2","VO₂ máximo",""],["hrv","VRC da última noite"," ms"],["rhr","FC em repouso"," bpm"],["sleep_h","Sono"," h"]]){const d=last(k);if(!d)continue;
-  const prev=daily.filter(x=>x[k]!=null&&age(x)<35&&age(x)>=7).map(x=>+x[k]),avg=prev.length?sum(prev,x=>x)/prev.length:null;
-  b.append(el("div",l+": "+String(+(+d[k]).toFixed(1)).replace(".",",")+u,"big"),el("div",day(d.date).toLocaleDateString("pt-PT")+(avg?" · média anterior "+avg.toFixed(1).replace(".",",")+u:"")+(k=="hrv"&&d.hrv_status?" · "+({BALANCED:"equilibrada",UNBALANCED:"desequilibrada",LOW:"baixa"}[d.hrv_status]||d.hrv_status):""),"mut"))}}
 /* analysis */
 const done=()=>acts.filter(a=>a.min>0&&age(a)>=0);
 function pace(sp,min,km){if(!km||!min)return"–";if(sp=="bike")return(km/(min/60)).toFixed(1).replace(".",",")+" km/h";const p=sp=="swim"?min/(km*10):min/km;let m=Math.floor(p),s=Math.round((p-m)*60);if(s==60){m++;s=0}return m+":"+String(s).padStart(2,"0")+(sp=="swim"?" /100 m":" /km")}
-function stats(l){const T=a=>a.mov||a.min,sp=l.filter(a=>a.km>0&&!a.indoor),h=sp.filter(a=>a.hr>0);return{n:l.length,min:sum(l,a=>a.min),km:sum(sp,a=>a.km),tmin:sum(sp,T),spd:sum(sp,a=>a.km)/sum(sp,T),hn:h.length,eff:h.length?sum(h,a=>a.km*1000)/sum(h,T)/(sum(h,a=>a.hr*T(a))/sum(h,T)):0}}
-function evolution(){const t=$("tiles");t.textContent="";let up=0,down=0,st=0;
- for(const sp of S){const l=done().filter(a=>a.sport==sp),c=stats(l.filter(a=>age(a)<28)),p=stats(l.filter(a=>age(a)>=28&&age(a)<56));
-  const d=el("div",null,"tile");d.style.borderTopColor="var(--"+sp+")";d.append(el("b",NAMES[sp]));let v="Dados insuficientes",why="São precisos 3 treinos em cada período.";
-  if(c.n>=3&&p.n>=3&&c.spd&&p.spd){const hr=sp!="swim"&&c.hn>=3&&p.hn>=3,ch=(hr?c.eff/p.eff:c.spd/p.spd)*100-100;v=ch>=2?"▲ Evoluíste":ch<=-2?"▼ Abaixo":"● Estável";ch>=2?up++:ch<=-2?down++:st++;
-   why=(ch>=0?"+":"")+ch.toFixed(1).replace(".",",")+"% "+(hr?"em velocidade por batimento":"em velocidade média (sem comparar esforço)")}
-  d.append(el("div",v,"big"),el("div",why,"mut"),el("div",c.n+" treinos · "+dur(c.min)+" (antes "+dur(p.min)+")"),el("div",pace(sp,c.tmin,c.km)+" (antes "+pace(sp,p.tmin,p.km)+")","mut"));t.append(d)}
- $("verdict").textContent=up+down+st==0?"Ainda não há dados para avaliar":up>down?"Sim, houve evolução":down>up?"Não: desempenho abaixo do período anterior":"Sem mudança clara"}
 function ratio(){const d=done();const first=Math.max(0,...d.map(age));if(first<21)return null;const c=sum(d.filter(a=>age(a)<28),load)/4;return c?sum(d.filter(a=>age(a)<7),load)/c:null}
 const restDays=()=>7-new Set(done().filter(a=>age(a)<7).map(a=>a.date)).size;
 function lastW(){const box=$("last");box.textContent="";const d=done().sort((a,b)=>b.date.localeCompare(a.date));if(!d.length){box.append(el("p","Ainda não há treinos sincronizados.","mut"));return}
@@ -118,15 +100,8 @@ function nextW(){const box=$("next");box.textContent="";const d=done();const up=
  else if(q>1.3||rest==0){t="Descanso ou 30 min muito leves de natação (técnica)";w=rest==0?"Não tiveste nenhum dia de descanso nos últimos 7. Aos "+profile.age+" anos a recuperação conta.":"Os últimos 7 dias pesaram bem mais do que o habitual."}
  else{t={swim:"Natação 45 min: aquecimento, 10 × 100 m moderado (20 s pausa), retorno à calma",bike:"Ciclismo 75 min em zona 2 ("+z2+")",run:"Corrida 45 min em zona 2 ("+z2+") com 4 retas no fim"}[low];w=NAMES[low]+" foi a modalidade com menos tempo nos últimos 7 dias."}
  box.append(el("div",t,"big"),el("p",w,"mut"));if(!d.some(a=>a.sport=="strength"&&age(a)<14))box.append(el("p","Junta 2 sessões curtas de força por semana: não há nenhuma registada há 2 semanas.","mut"));
- if(race)box.append(el("p","Próxima prova marcada: "+race[2]+", daqui a "+left+" dias.","mut"))}
-function chart(){const W=[];const mon=today();mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
- for(let i=11;i>=0;i--){const s=new Date(mon);s.setDate(s.getDate()-7*i);const e=new Date(s);e.setDate(e.getDate()+7);const l=done().filter(a=>day(a.date)>=s&&day(a.date)<e);W.push({l:s.getDate()+"/"+(s.getMonth()+1),v:S.map(sp=>sum(l.filter(a=>a.sport==sp),a=>a.min)/60)})}
- const max=Math.max(4,Math.ceil(Math.max(...W.map(w=>sum(w.v,x=>x)))));const f=n=>n.toFixed(1).replace(".",",");
- let s='<svg viewBox="0 0 360 180" role="img" aria-label="Horas de treino por semana">';for(const g of[0,max/2,max]){const y=155-g/max*140;s+='<line x1="26" x2="360" y1="'+y+'" y2="'+y+'" stroke="var(--line)"/><text x="0" y="'+(y+4)+'">'+Math.round(g*10)/10+'h</text>'}
- W.forEach((w,i)=>{const x=31+i*27.5;let y=155;w.v.forEach((h,k)=>{const hh=h/max*140;if(hh>2){s+='<rect x="'+x+'" y="'+(y-hh)+'" width="19" height="'+(hh-2)+'" rx="2" fill="var(--'+S[k]+')"/>';y-=hh}});if(i%2==1)s+='<text x="'+(x+9.5)+'" y="172" text-anchor="middle">'+w.l+'</text>';s+='<rect data-i="'+i+'" x="'+(x-4)+'" y="10" width="27" height="150" fill="transparent"/>'});
- $("chart").innerHTML=s+"</svg>";const show=e=>{const i=e.target.dataset.i;if(i==null)return;const w=W[i];$("tip").textContent="Semana de "+w.l+": natação "+f(w.v[0])+" h, ciclismo "+f(w.v[1])+" h, corrida "+f(w.v[2])+" h"};$("chart").onclick=show;$("chart").onpointermove=show;
- const t=$("tbl");t.textContent="";[["Semana","Natação","Ciclismo","Corrida"],...W.map(w=>[w.l,...w.v.map(f)])].forEach((r,i)=>{const tr=el("tr");r.forEach(c=>tr.append(el(i?"td":"th",c)));t.append(tr)})}
-function render(){extras();recov();coach();evolution();lastW();nextW();chart();raceList();const m=hrMax(),z=(a,b)=>Math.round(m*a)+"–"+Math.round(m*b);$("zones").textContent="FC máx. "+(profile.hrmax?"indicada":"estimada")+": "+m+" bpm";const L=+profile.lthr;if(L){const y=(a,b)=>Math.round(L*a)+"–"+Math.round(L*b);$("zones").textContent+=" · Corrida, limiar "+L+": Z1 abaixo de "+Math.round(L*.85)+" · Z2 "+y(.85,.89)+" · Z3 "+y(.9,.94)+" · Z4 "+y(.95,.99)+" · Z5 "+L+" ou mais"}}
+}
+function render(){extras();coach();lastW();nextW();raceList();const m=hrMax(),z=(a,b)=>Math.round(m*a)+"–"+Math.round(m*b);$("zones").textContent="FC máx. "+(profile.hrmax?"indicada":"estimada")+": "+m+" bpm";const L=+profile.lthr;if(L){const y=(a,b)=>Math.round(L*a)+"–"+Math.round(L*b);$("zones").textContent+=" · Corrida, limiar "+L+": Z1 abaixo de "+Math.round(L*.85)+" · Z2 "+y(.85,.89)+" · Z3 "+y(.9,.94)+" · Z4 "+y(.95,.99)+" · Z5 "+L+" ou mais"}}
 for(const id of["age","hrmax","lthr","tpace"])$(id).onchange=e=>{if(!ready)return;profile[id]=e.target.value;saveState();render()};
 $("padd").onclick=async()=>{if(!ready)return;const m=$("ps").value=="swim"?+$("pmt").value||0:0,x={user_id:uid,date:$("pd").value,sport:$("ps").value,minutes:+$("pm").value||(m?estMin(m):0),title:$("pt").value};if(m)x.km=m/1000;if(!x.date||!(x.minutes>0))return;try{const d=ok(await sb.from("plan").insert(x).select().single());plan.push({...d,min:+d.minutes,km:+d.km||0});$("pm").value=$("pmt").value=$("pt").value="";render()}catch(e){fail()}};
 $("ps").onchange=()=>{const w=$("ps").value=="swim";$("pmtl").hidden=!w;$("pm").placeholder=w?"opcional":""};
@@ -150,6 +125,7 @@ $("radd").onclick=()=>{if(!ready||!$("rn").value||!$("rd").value)return;const r=
 <script src="resultados.js"></script>
 <script src="treinador.js"></script>
 <script src="painel.js"></script>
+<script src="mes.js"></script>
 <script src="computador.js"></script>
 <script>sb.auth.getSession().then(({data})=>session(data.session)).catch(fail);</script>
 </body></html>

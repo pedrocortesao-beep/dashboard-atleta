@@ -21,7 +21,7 @@
    try{const l=await all("activities",(y-1)+"-01-01");if(who!==uid)return;year=l}catch(e){year=null;return}}
   yb.textContent="";const now=today().getFullYear();
   for(const y of[now,now-1]){const l=year.filter(a=>a.date.startsWith(String(y)));if(!l.length)continue;yb.append(el("div",String(y),"big"),el("div",l.length+" treinos · "+Math.round(sum(l,a=>+a.minutes)/60)+" horas · "+new Set(l.map(a=>a.date)).size+" dias ativos"));
-   for(const s of S){const t=l.filter(a=>a.sport==s);if(t.length)yb.append(el("div",NAMES[s]+": "+Math.round(sum(t,a=>+a.km))+" km · mais longo "+dur(Math.max(...t.map(a=>+a.minutes))),"mut"))}}
+   for(const s of S){const t=l.filter(a=>a.sport==s);if(t.length)yb.append(el("div",NAMES[s]+": "+Math.round(sum(t,a=>+a.km))+" km","mut"))}}
   if(!yb.childNodes.length)yb.append(el("p","Ainda não há treinos registados.","mut"));
   else yb.append(el("p","Conta apenas os treinos que já foram trazidos para a app.","mut"))}
  /* alimentação: valores gerais de nutrição desportiva para provas de resistência */

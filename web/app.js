@@ -27,10 +27,10 @@ function pInstall(box){if(matchMedia("(display-mode: standalone)").matches)retur
 function pLoad(){if(pFor===uid&&pSrc===acts)return;pFor=uid;pSrc=acts;const who=uid;pAth=null;pAll=null;
  Promise.all([sb.from("athlete").select("*").eq("user_id",who).maybeSingle().then(r=>r.data||{}),
   sb.from("settings").select("*").eq("user_id",who).maybeSingle().then(r=>r.data||{}),all("activities").catch(()=>[])]).then(([g,m,a])=>{if(who!==uid)return;
-   pAth={g,m};pAll=a.map(x=>({date:x.date,sport:x.sport,min:+x.minutes,mov:+x.moving||0,km:+x.km||0,indoor:x.indoor}));
+   pAth={g,m};pAll=a.map(x=>({date:x.date,sport:x.sport,min:+x.minutes,mov:+x.moving||0,km:+x.km||0,indoor:x.indoor,hr:x.hr||0}));
    if(g.birth_date){profile.age=Math.floor((today()-day(g.birth_date))/DAY/365.25);$("age").value=profile.age}render()}).catch(()=>{pAth={g:{},m:{}};pAll=[]})}
 function pAthlete(box){const s=xSec(box,"O atleta");if(!pAth){s.append(el("p","A carregar…","mut"));return}
- const {g,m}=pAth,name=m.name||g.full_name,weight=+m.weight||+g.weight_kg,last=k=>[...daily].reverse().find(d=>d[k]!=null),grid=el("div",null,"kpis");
+ const {g,m}=pAth,name=m.name||g.full_name,weight=+m.weight||+g.weight_kg,grid=el("div",null,"kpis");
  s.append(el("div",name||"Sem nome","big"));
  const tile=(v,l,note)=>grid.append(xTile(v,l,note));
  tile(g.birth_date?profile.age+" anos":(profile.age||"–")+" anos","idade",g.birth_date?"do Garmin":"do perfil");
@@ -38,7 +38,7 @@ function pAthlete(box){const s=xSec(box,"O atleta");if(!pAth){s.append(el("p","A
  if(weight)tile(xN(weight,1)+" kg","peso",m.weight?"indicado por ti":"do Garmin");
  if(g.height_cm)tile(xN(+g.height_cm)+" cm","altura");
  if(weight&&g.height_cm)tile(xN(weight/(g.height_cm/100)**2,1),"índice de massa corporal");
- const v=last("vo2"),r=last("rhr");if(v)tile(xN(+v.vo2,1),"VO₂ máximo");if(r)tile(xN(+r.rhr)+" bpm","FC em repouso");s.append(grid);
+ s.append(grid);
  if(!g.updated_at)s.append(el("p","Os dados do Garmin (idade, peso, idade fitness) chegam na próxima sincronização.","mut"));
  const det=el("details");det.append(el("summary","Corrigir nome ou peso"));const f=el("div",null,"grid"),inp={};
  for(const [k,l,t,val] of[["name","Nome","text",m.name||""],["weight","Peso (kg)","number",m.weight||""]]){const lb=el("label",l),i=el("input");i.type=t;i.value=val;if(t=="number")i.step="0.1";else i.maxLength=80;inp[k]=i;lb.append(i);f.append(lb)}

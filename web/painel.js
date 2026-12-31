@@ -7,7 +7,7 @@
  try{days=+localStorage.getItem("painel-dias")||30;sport=localStorage.getItem("painel-mod")||"all"}catch(e){}
  const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
  const box=(title,cls)=>{const s=el("section",null,cls),b=el("div");s.append(el("h2",title),b);$("app").append(s);return b};
- const kBox=box("O teu painel","wide"),eBox=box("Estado físico","wide"),cBox=box("Carga de treino"),fBox=box("Forma e fadiga"),mBox=box("Onde foi o teu treino"),vBox=box("Evolução em 6 meses","wide"),rBox=box("Recuperação"),lBox=box("Últimas sessões");
+ const kBox=box("O teu painel","wide"),eBox=box("Estado físico","wide"),cBox=box("Carga de treino"),mBox=box("Onde foi o teu treino"),vBox=box("Evolução em 6 meses","wide"),rBox=box("Recuperação");
  const mine=l=>sport=="all"?l:l.filter(a=>a.sport==sport);
  const within=(a,b)=>done().filter(x=>age(x)>=a&&age(x)<b);
  const firstAge=()=>{const d=done();return d.length?Math.max(...d.map(age)):-1};
@@ -21,8 +21,7 @@
 
  function top(){kBox.append(chips("Período",[[7,"7 dias"],[30,"30 dias"],[90,"90 dias"]],days,v=>{days=v;keep("painel-dias",v)}),
    chips("Modalidade",[["all","Todas"],["swim","Natação"],["bike","Ciclismo"],["run","Corrida"],["strength","Força"]],sport,v=>{sport=v;keep("painel-mod",v)}));
-  const g=el("div",null,"kpis"),v=aVerdict();
-  g.append(v&&v.n!=null?tile(["Forte","Normal","Leve"][v.n],"prontidão hoje",["podes apertar","sem forçar","ou descanso"][v.n],[GOOD,WARN,BAD][v.n]):tile("–","prontidão hoje",v?"pouco histórico":"sem dados de hoje"));
+  const g=el("div",null,"kpis");
   const l=mine(within(0,days)),L=sum(l,load),P=sum(mine(within(days,2*days)),load);
   g.append(tile(xN(sum(l,a=>a.min)/60,1)+" h","treino em "+days+" dias","carga "+xN(L)+(P&&firstAge()>=2*days-1?" ("+(L>=P?"+":"")+xN(100*(L/P-1))+"%)":"")));
   const w=sum(mine(within(0,7)),load),m=sum(mine(within(0,28)),load)/4,q=firstAge()>=21&&m?w/m:null;
@@ -42,16 +41,17 @@
    if(gap>=10){const f=el("div","● Sem treino de "+n+" há "+gap+" dias.");f.style.color=WARN;kBox.append(f)}}}
 
  function state(){const g=el("div",null,"kpis");
-  for(const [k,n,u,up] of [["hrv","VRC"," ms",true],["rhr","FC repouso"," bpm",false]]){const b=aBase(k),last=[...daily].reverse().find(d=>d[k]!=null);
-   if(b){const bad=up?b.now<b.lo:b.now>b.hi;g.append(tile(xN(b.now)+u,n+" (7 dias)",bad?(up?"abaixo":"acima")+" do normal":"normal",bad?BAD:GOOD))}
-   else g.append(tile(last?xN(+last[k])+u:"–",n,last?"última medição":"sem dados"))}
   const vo=daily.filter(d=>d.vo2!=null),now=vo[vo.length-1],old=vo.filter(d=>age(d)>=80).pop(),dv=now&&old?now.vo2-old.vo2:null;
   g.append(tile(now?xN(+now.vo2,1):"–","VO₂ máx.",dv==null?(now?"último valor":"sem dados"):(Math.abs(dv)<.05?"igual":(dv>0?"+":"")+xN(dv,1))+" em 3 meses"));
-  const {out}=xSeries();
+  const {out,first}=xSeries();
   if(out.length){const n=out[out.length-1],o=out[out.length-29]||out[0],tsb=n.ctl-n.atl,dc=n.ctl-o.ctl;
    g.append(tile(xN(n.ctl),"forma (CTL)",(dc>=0?"+":"")+xN(dc)+" em 4 semanas"),tile(xN(n.atl),"fadiga (ATL)","curto prazo"),
     tile((tsb>0?"+":"")+xN(tsb),"balanço (TSB)",tsb>5?"fresco":tsb>-15?"carga normal":"cansado",tsb>-15?GOOD:BAD))}
-  eBox.append(g,el("div","Forma, fadiga e balanço: estimativa pela duração e FC, com todas as modalidades.","mut"))}
+  const wd=[...Array(7)].map((_,k)=>sum(done().filter(a=>age(a)==k),load)),mean=sum(wd,x=>x)/7,sd=Math.sqrt(sum(wd,x=>(x-mean)**2)/7);
+  if(mean&&sd)g.append(tile(xN(mean/sd,1),"monotonia (7 dias)",mean/sd>2?"dias muito iguais":"boa variação",mean/sd>2?WARN:""));
+  eBox.append(g);
+  if(out.length){const p=out.slice(-Math.max(30,days));chart(eBox,"pForm",p.map(x=>xDm(x.date)),[{n:"Forma (CTL)",c:"swim",v:p.map(x=>x.ctl)},{n:"Fadiga (ATL)",c:"run",v:p.map(x=>x.atl)}],v=>xN(v))}
+  eBox.append(el("div","Forma, fadiga e balanço: estimativa pela duração e FC, com todas as modalidades."+(first<42?" Com menos de 6 semanas de histórico é pouco fiável.":""),"mut"))}
 
  /* barras por modalidade e, na mesma unidade, a carga habitual antes de cada dia ou semana */
  function loadChart(){const first=firstAge();if(first<0){none(cBox,"Ainda não há treinos.");return}
@@ -70,10 +70,6 @@
    tip.textContent=(byDay?c.d:"Semana de "+c.d+(c.now?" (em curso)":""))+": carga "+xN(sum(c.v,x=>x))+" em "+xN(c.h,1)+" h"+(c.usual!=null?", habitual "+xN(c.usual):"")};
   const used=KIND.filter((k,j)=>cols.some(c=>c.v[j]));
   cBox.append(xKey([...used.map(k=>[KNAME[k],KCOL[k]]),["Habitual (4 semanas antes)","var(--ink)"]]),d,tip)}
-
- function form(){const {out,first}=xSeries(),p=out.slice(-Math.max(30,days));
-  chart(fBox,"pForm",p.map(x=>xDm(x.date)),[{n:"Forma (CTL)",c:"swim",v:p.map(x=>x.ctl)},{n:"Fadiga (ATL)",c:"run",v:p.map(x=>x.atl)}],v=>xN(v));
-  if(first<42)none(fBox,"Com menos de 6 semanas de histórico é pouco fiável.")}
 
  function mix(){const all_=within(0,days),tot=sum(all_,a=>a.min);if(!tot){none(mBox,"Sem treinos neste período.");return}
   if(sport=="all"){const C=2*Math.PI*46,row=el("div",null,"row"),list=el("div");row.style.gap="16px";let at=0,s="";
@@ -101,12 +97,5 @@
   for(const [id,k,title,c,dec] of [["pHrv","hrv","VRC noturna (ms)","bike",0],["pSleep","sleep_h","Sono (horas)","swim",1]]){
    rBox.append(el("b",title));chart(rBox,id,lab,[{n:title,c,v:ds.map(d=>by[d]&&by[d][k]!=null?+by[d][k]:null)}],v=>xN(v,dec))}}
 
- function last(){const l=mine(done()).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);if(!l.length){none(lBox,"Sem treinos.");return}
-  const t=el("table"),metric=a=>a.sport=="swim"||a.sport=="run"?pace(a.sport,a.mov||a.min,a.km):a.sport=="bike"?(a.power?a.power+" W":pace("bike",a.mov||a.min,a.km)):a.hr?"FC "+a.hr:"–";
-  const head=el("tr");for(const h of ["Data","Treino","Tempo","Ritmo / W","Carga"])head.append(el("th",h));t.append(head);
-  for(const a of l){const tr=el("tr"),name=el("td"),i=el("i",null,"key");i.style.background=KCOL[kind(a)];name.append(i,NAMES[a.sport]||"Outro");
-   tr.append(el("td",xDm(day(a.date))),name,el("td",dur(a.min)),el("td",metric(a)),el("td",xN(load(a))));t.append(tr)}
-  lBox.append(t)}
-
- function draw(){for(const b of [kBox,eBox,cBox,fBox,mBox,vBox,rBox,lBox])b.textContent="";top();state();loadChart();form();mix();trends();recovery();last()}
+ function draw(){for(const b of [kBox,eBox,cBox,mBox,vBox,rBox])b.textContent="";top();state();loadChart();mix();trends();recovery()}
  const prev=oToday;oToday=function(t){prev(t);draw()}})();
