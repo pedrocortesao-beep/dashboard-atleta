@@ -11,7 +11,7 @@ const oMap=[
 
  [/^Outras análises/,"analise",0],[/^Intensidade da/,"analise",1],[/^Evolução na corrida/,"analise",2],[/^FC em repouso/,"analise",3],[/^Sono por fases/,"analise",4],[/^Todos os dias/,"analise",5],[/^Horas por mês/,"analise",6],[/^Records/,"analise",7,1],[/^Cadência/,"analise",9,1],[/^Evolução do peso/,"analise",10,1],
 
- [/^Licença federativa/,"mais",0],[/^Ligação/,"mais",1],[/^O atleta/,"mais",2],[/^Objetivo/,"mais",3],[/^Que provas queres/,"mais",4,1],[/^O teu perfil/,"mais",5,1],[/^Testes e zonas/,"mais",6,1],[/^Sapatilhas/,"mais",7,1],[/^Instalar/,"mais",8],[/^Cópia de segurança/,"mais",9,1],[/^Conta e dados/,"mais",10,1],[/^Resumo para/,"mais",11,1]];
+ [/^Licença federativa/,"mais",0],[/^Ligação/,"mais",1],[/^Outras plataformas/,"mais",1],[/^O atleta/,"mais",2],[/^Objetivo/,"mais",3],[/^Que provas queres/,"mais",4,1],[/^O teu perfil/,"mais",5,1],[/^Testes e zonas/,"mais",6,1],[/^Sapatilhas/,"mais",7,1],[/^Instalar/,"mais",8],[/^Cópia de segurança/,"mais",9,1],[/^Conta e dados/,"mais",10,1],[/^Resumo para/,"mais",11,1]];
 const oOpen={};
 function oToday(top){const s=el("section");s.append(el("h2","Treino de hoje"));top.append(s);
  if(!plan.length){s.append(el("p","Ainda não há plano carregado.","mut"));const b=el("button","Carregar o plano");b.type="button";b.onclick=()=>{oOpen["Plano do treinador"]=true;xTab="treino";xNav();$("photo").closest("section").scrollIntoView()};s.append(b);return}

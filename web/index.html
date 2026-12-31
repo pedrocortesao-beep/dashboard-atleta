@@ -70,7 +70,13 @@ const RECOVERY=location.hash.includes("type=recovery"); /* antes de o cliente li
 const sb=supabase.createClient(DASHBOARD.url,DASHBOARD.key);
 const ok=r=>{if(r.error)throw r.error;return r.data};
 const fail=()=>{$("status").textContent="Não foi possível ler ou guardar. Verifica a ligação e tenta de novo."};
-async function all(t,from){let out=[];for(let i=0;;i+=1000){let q=sb.from(t).select("*").order("date").range(i,i+999);if(from)q=q.gte("date",from);const d=ok(await q);out=out.concat(d);if(d.length<1000)return out}}
+async function all(t,from){let out=[];for(let i=0;;i+=1000){let q=sb.from(t).select("*").order("date").range(i,i+999);if(from)q=q.gte("date",from);const d=ok(await q);out=out.concat(d);if(d.length<1000)return t=="activities"?dedupe(out):out}}
+/* o mesmo treino vindo de duas origens conta uma vez: fica o do Garmin (ou o primeiro que já estava) */
+const srcOf=a=>String(a.id).startsWith("imp:")?String(a.id).split(":")[1]:"";
+const sameWorkout=(a,b)=>a.date==b.date&&a.sport==b.sport&&(Math.abs(a.minutes-b.minutes)<=Math.max(5,.12*Math.max(a.minutes,b.minutes))||(+a.km>0&&+b.km>0&&Math.abs(a.km-b.km)<=.03*Math.max(a.km,b.km)));
+function dedupe(l){const keep=l.filter(a=>!srcOf(a)),used={};
+ for(const a of l){const s=srcOf(a);if(!s)continue;const u=used[s]||(used[s]=new Set()),m=keep.find(b=>srcOf(b)!=s&&!u.has(b)&&sameWorkout(a,b));if(m)u.add(m);else keep.push(a)}
+ return keep.sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
 async function load_(){const from=iso(new Date(Date.now()-200*DAY));
  const [a,d,p,r,s]=await Promise.all([all("activities",from),all("daily",from),all("plan",from),all("races"),sb.from("settings").select("*").then(ok)]);
  acts=a.map(x=>({id:x.id,date:x.date,sport:x.sport,min:+x.minutes,mov:+x.moving||0,km:+x.km||0,hr:x.hr||0,indoor:x.indoor,zones:x.zones,note:x.note,max_hr:x.max_hr,power:+x.power||0,cadence:+x.cadence||0}));
@@ -135,6 +141,7 @@ $("radd").onclick=()=>{if(!ready||!$("rn").value||!$("rd").value)return;const r=
 <script src="treinador.js"></script>
 <script src="painel.js"></script>
 <script src="mes.js"></script>
+<script src="importar.js"></script>
 <script src="computador.js"></script>
 <script>sb.auth.getSession().then(({data})=>session(data.session)).catch(fail);</script>
 </body></html>
