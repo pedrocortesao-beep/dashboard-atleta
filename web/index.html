@@ -22,8 +22,10 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px
 .hero{background:linear-gradient(135deg,#2a1b0c,var(--card) 70%);border-color:#5a3814}.huge{font-size:38px;font-weight:800;color:#ff8a2a;line-height:1.1}
 .bar{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:#f59e0b;border-radius:4px}
 .hrow{display:grid;grid-template-columns:72px 1fr 108px;gap:8px;align-items:center;font-size:13px}.hrow span:last-child{text-align:right}
+.banner{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#10261d;border:1px solid var(--bike);border-radius:10px;padding:4px 4px 4px 12px;margin:0 0 8px;font-size:14px}.banner[hidden]{display:none}.banner button{border:0;background:none;min-width:40px;min-height:40px}
 </style></head><body><main>
 <h1>Dashboard do Atleta</h1>
+<div id="banner" class="banner" role="status" hidden><span></span><button type="button" aria-label="Fechar aviso">✕</button></div>
 <div class="mut" id="status">A carregar…</div>
 <section id="login" hidden><h2>Entrar</h2><form id="lf"><label>Email<input type="email" id="em" autocomplete="username" required></label><label>Palavra-passe<input type="password" id="pw" autocomplete="current-password" required></label><p><button>Entrar</button></p></form></section>
 <div id="app" hidden>
@@ -45,6 +47,13 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="versao.js"></script>
+<script>
+/* faixa "APP atualizada em": volta a aparecer a cada nova publicação */
+(()=>{const v=window.APP_VERSAO,b=document.getElementById("banner");if(!v)return;let seen="";try{seen=localStorage.getItem("versaoVista")}catch(e){}if(seen===v)return;
+ const d=new Date(v);b.firstElementChild.textContent="APP atualizada em "+d.toLocaleDateString("pt-PT",{day:"2-digit",month:"2-digit",year:"numeric"})+" às "+d.toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"});b.hidden=false;
+ b.lastElementChild.onclick=()=>{b.hidden=true;try{localStorage.setItem("versaoVista",v)}catch(e){}}})();
+</script>
 <script src="provas.js"></script>
 <script>
 const $=id=>document.getElementById(id),DAY=864e5,NAMES={swim:"Natação",bike:"Ciclismo",run:"Corrida",strength:"Força",other:"Outro"},S=["swim","bike","run"];

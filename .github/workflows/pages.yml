@@ -18,6 +18,8 @@ jobs:
       url: ${{ steps.d.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Registar a data desta versão
+        run: echo "window.APP_VERSAO=\"$(git log -1 --format=%cI)\";" > web/versao.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
