@@ -113,7 +113,7 @@ function xDelResult(r){if(typeof sb!="undefined")return sb.from("results").delet
  profile={...profile,results:xResults().filter(x=>x.id!==r.id)};if(!demo)saveState();extras()}
 function xMyResults(box){xLoadResults();const s=xSec(box,"Provas: os teus resultados"),l=[...xResults()].sort((a,b)=>b.date.localeCompare(a.date));
  if(!l.length)s.append(el("p","Ainda não há resultados. Junta o primeiro em baixo.","mut"));
- for(const r of l){const row=el("div",null,"race"),i=el("div");i.append(el("b",r.name),el("div",day(r.date).toLocaleDateString("pt-PT")+(r.position?" · "+r.position:""),"mut"));
+ for(const r of l){const row=el("div",null,"race"),i=el("div");i.append(el("b",r.name),el("div",day(r.date).toLocaleDateString("pt-PT")+(r.position?" · "+r.position:""),"mut"));if(r.splits&&r.splits.seg)i.append(el("div",bText(r.splits),"mut"));
   const v=el("div");v.style.textAlign="right";const del=el("button","Apagar");del.style.cssText="font-size:12px;padding:3px 8px";del.onclick=()=>{if(ready&&confirm("Apagar este resultado?"))xDelResult(r)};v.append(el("div",r.time,"big"),del);row.append(i,v);s.append(row)}
  const det=el("details");det.append(el("summary","Juntar um resultado"));const g=el("div",null,"grid"),f={};
  for(const [k,label,type,ph] of[["name","Prova","text",""],["date","Data","date",""],["time","Tempo total","text","1:05:30"],["position","Lugar (opcional)","text","6.º no escalão"]]){const lb=el("label",label),inp=el("input");inp.type=type;inp.placeholder=ph;inp.maxLength=80;f[k]=inp;lb.append(inp);g.append(lb)}

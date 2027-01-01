@@ -26,7 +26,11 @@ function effort(x,got){const z=Math.max(zTitle(x.title),...(x.steps||[]).map(s=>
 /* devolve {flags, adjusted} sem alterar o plano original */
 function check(x){const flags=[],adj=[],steps=x.steps||[];
  if(x.sport=="swim"&&steps.some(s=>s.pace_s&&s.pace_s<60))flags.push("Ritmo de natação impossível (menos de 1:00/100 m). Confirma o ritmo de referência com o treinador.");
- if(x.sport!="run")return{flags,adjusted:""};
+ if(x.sport=="swim")for(const s of steps){const z=+s.zone||0,p=+s.pace_s||0;if(!(z>=1&&z<=5)||p<60)continue;
+  if(!+profile.css){if(!flags.some(t=>t.startsWith("Sem o teu ritmo crítico")))flags.push("Sem o teu ritmo crítico não confirmo a zona da natação (Mais → Limiares e zonas).")}
+  else if(swimZone(p)!=z){flags.push("Indica Z"+z+", mas "+fp(p)+"/100 m é Z"+swimZone(p)+" para o teu ritmo crítico.");adj.push((s.reps>1?s.reps+"× ":"")+"Z"+z+" a "+swimRange(z))}}
+ if(x.sport=="bike"){const z=Math.max(zTitle(x.title),...steps.map(s=>+s.zone||0)),h=bikeHint(z);if(h)adj.push("Z"+z+" = "+h)}
+ if(x.sport!="run")return{flags,adjusted:[...new Set(adj)].join("; ")};
  /* numa série, o ritmo médio não diz nada sobre a zona */
  const list=steps.length?steps:/\d\s*[x×]\s*[\d(]/i.test(x.title)?[]:[{zone:zTitle(x.title),pace_s:x.km&&x.min?x.min*60/x.km:0}];
  for(const s of list){const z=+s.zone||(steps.length?0:zTitle(x.title)),p=+s.pace_s||0;

@@ -7,7 +7,7 @@ const oMap=[
 
  [/^A tua semana/,"treino",0],[/^Planeado/,"treino",1],[/^Próximo treino/,"treino",2],[/^Último treino/,"treino",3],[/^Previsão: para onde/,"treino",4],[/^Plano do/,"treino",5,1],[/^Propostas/,"treino",6,1],[/^(O foco desta|A época 2027 começa)/,"treino",7,1],[/^Época 2027$/,"treino",8,1],[/^Época 2027 semana/,"treino",9,1],[/^Atividades/,"treino",10,1],[/^Registar treino/,"treino",11,1],
 
- [/^Antes da próxima prova/,"prova",0],[/^Provas 2027/,"prova",2],[/^Semana da prova/,"prova",3,1],[/^Previsão de tempo/,"prova",4,1],[/^Alimentação na prova/,"prova",5,1],[/^Provas: os teus/,"prova",6,1],[/^Ler um resultado/,"prova",7,1],[/^Provas: tempos/,"prova",8,1],
+ [/^Antes da próxima prova/,"prova",0],[/^Meteorologia/,"prova",1],[/^Provas 2027/,"prova",2],[/^Semana da prova/,"prova",3,1],[/^Tempo estimado/,"prova",4,1],[/^Alimentação na prova/,"prova",5,1],[/^Balanço depois/,"prova",5,1],[/^Provas: os teus/,"prova",6,1],[/^Ler um resultado/,"prova",7,1],[/^Provas: tempos/,"prova",8,1],
 
  [/^Outras análises/,"analise",0],[/^Intensidade da/,"analise",1],[/^Evolução na corrida/,"analise",2],[/^FC em repouso/,"analise",3],[/^Sono por fases/,"analise",4],[/^Todos os dias/,"analise",5],[/^Horas por mês/,"analise",6],[/^Records/,"analise",7,1],[/^Cadência/,"analise",9,1],[/^Evolução do peso/,"analise",10,1],
 

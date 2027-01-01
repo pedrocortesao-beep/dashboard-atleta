@@ -48,6 +48,10 @@ alter table settings add column if not exists hrmax int, add column if not exist
 -- sem valores inventados: o que o atleta não preencheu fica em branco
 alter table settings alter column lthr drop default, alter column tpace drop default, alter column age drop default, alter column age drop not null;
 
+-- Zonas de natação e bicicleta, e parciais do balanço depois da prova
+alter table settings add column if not exists css int, add column if not exists ftp int, add column if not exists lthr_bike int;
+alter table results add column if not exists splits jsonb;
+
 do $$ declare t text; begin
  foreach t in array array['activities','daily','plan','races','settings','results','athlete','checkin'] loop
   execute format('alter table %I enable row level security',t);

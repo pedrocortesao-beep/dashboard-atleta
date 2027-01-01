@@ -1,4 +1,4 @@
-/* Previsão de tempo, material, testes de limiar e balanço da semana. */
+/* Tempo estimado, material, testes de limiar e balanço da semana. */
 let mData={gear:[],tests:[]},mFor="",mSrc=null,mLocal=false;
 const mKey=()=>"mais:"+uid;
 function mLoad(){if(mFor===uid&&mSrc===acts)return;mFor=uid;mSrc=acts;const who=uid;let l={};try{l=JSON.parse(localStorage.getItem(mKey()))||{}}catch(e){}mData={gear:l.gear||[],tests:l.tests||[]};
@@ -26,7 +26,7 @@ function mPredict(r){const du=/duatlo/i.test(r[2]),cross=/cross/i.test(r[2]),D=r
  parts.push(["Transições",du||!D.swim?2:3.5]);const t=sum(parts,p=>p[1]);
  return{parts,t,lo:t*(rough?.92:.95),hi:t*(rough?1.15:1.07),rough,cross}}
 function mForecast(box){const r=aNext(),p=r&&mPredict(r);if(!p)return;
- const s=xSec(box,"Previsão de tempo");s.append(el("div",r[2],"mut"));
+ const s=xSec(box,"Tempo estimado na prova");s.append(el("div",r[2],"mut"));
  if(p.miss){s.append(el("p","Faltam dados recentes de "+p.miss.join(" e ")+" para fazer a previsão.","mut"));return}
  s.append(el("div","Parciais da previsão que está no separador Hoje.","mut"));for(const [n,m] of p.parts){const x=el("div",null,"race");x.append(el("span",n),el("b","~"+mTime(m)));s.append(x)}
  s.append(el("p","Estimativa grosseira pelo teu limiar e pelos treinos dos últimos meses."+(p.rough?" Sem treinos de BTT registados: usei três quartos da tua velocidade de estrada.":p.cross?" Em BTT o terreno muda muito o resultado.":"")+" Não uses como ritmo a cumprir.","mut"))}
@@ -41,13 +41,32 @@ function mGear(box){const s=xSec(box,"Sapatilhas e bicicleta");if(!pAll){s.appen
  sel.onchange=()=>max.value=sel.value=="shoes"?700:3000;const g=el("div",null,"grid");g.append(lt,ln,ld,lk,lm);const msg=el("div",null,"mut");
  const add=el("button","Guardar");add.onclick=()=>{if(!name.value.trim()||!from.value||!(+max.value>0)){msg.textContent="Indica o nome, a data e o limite de km.";return}mData.gear=[...mData.gear,{type:sel.value,name:name.value.trim(),from:from.value,start:+start.value||0,max:+max.value}];mSave("gear")};
  det.append(g,el("p"),add,msg);s.append(det,el("p","Cada par conta todas as corridas do período: arruma o antigo quando mudares. A app só conhece os treinos sincronizados.","mut"));mNote(s)}
-/* testes de limiar */
+/* testes de limiar nas três modalidades */
+const mSports={run:"Corrida",swim:"Natação",bike:"Bicicleta"};let mSportSel="run";
+const mClock=v=>{const m=String(v).trim().match(/^(\d{1,2})[:.,']([0-5]\d)$/);return m?+m[1]*60+ +m[2]:0};
 function mTests(box){const s=xSec(box,"Testes de limiar"),l=[...mData.tests].sort((a,b)=>b.date.localeCompare(a.date));
- l.forEach((t,i)=>{const prev=l[i+1],x=el("div",null,"race"),info=el("div"),bt=el("div",null,"row");const d=prev&&t.pace&&prev.pace?prev.pace-t.pace:0;
-  info.append(el("b",day(t.date).toLocaleDateString("pt-PT")),el("div",[t.pace&&fp(t.pace)+" /km",t.lthr&&t.lthr+" bpm",d&&(d>0?"▲ "+d+" s mais rápido":"▼ "+-d+" s mais lento")].filter(Boolean).join(" · "),"mut"));
-  bt.append(mSmall("Usar",()=>{if(t.pace)profile.tpace=t.pace;if(t.lthr)profile.lthr=t.lthr;$("tpace").value=profile.tpace?fp(+profile.tpace):"";$("lthr").value=profile.lthr||"";saveState();render()}),mSmall("Apagar",()=>{mData.tests=mData.tests.filter(y=>y!==t);mSave("tests")}));x.append(info,bt);s.append(x)});
- const det=el("details");det.open=!l.length;det.append(el("summary","Registar um teste"));const g=el("div",null,"grid"),[ld,date]=mField("Data","date",iso(today())),[lp,pc]=mField("Ritmo no limiar (min:s por km)","text","","4:50"),[lf,hr]=mField("FC no limiar (bpm)","number");g.append(ld,lp,lf);
- const msg=el("div",null,"mut"),b=el("button","Guardar teste");b.onclick=()=>{const m=pc.value.trim().match(/^(\d{1,2}):([0-5]\d)$/),h=+hr.value;if(!date.value||(pc.value.trim()&&!m)||(!m&&!(h>0))){msg.textContent="Indica a data e o ritmo (ex.: 4:50) ou a FC.";return}
-  mData.tests=[...mData.tests,{date:date.value,pace:m?+m[1]*60+ +m[2]:null,lthr:h||null}];mSave("tests")};
- det.append(g,el("p"),b,msg);s.append(det,el("p","\"Usar\" passa esses valores para o perfil, e as zonas são recalculadas.","mut"));mNote(s)}
+ l.forEach((t,i)=>{const sp=t.sport||"run",prev=l.slice(i+1).find(y=>(y.sport||"run")==sp),x=el("div",null,"race"),info=el("div"),bt=el("div",null,"row");
+  const txt=sp=="swim"?[fp(t.css)+" /100 m","400 m "+fp(t.t400),"200 m "+fp(t.t200)]:sp=="bike"?[t.ftp&&"FTP "+t.ftp+" W",t.lthr&&t.lthr+" bpm"]:[t.pace&&fp(t.pace)+" /km",t.lthr&&t.lthr+" bpm"];
+  /* positivo é sempre melhor */
+  const d=!prev?0:sp=="swim"?prev.css-t.css:sp=="bike"?(t.ftp&&prev.ftp?t.ftp-prev.ftp:0):(t.pace&&prev.pace?prev.pace-t.pace:0);
+  info.append(el("b",mSports[sp]+" · "+day(t.date).toLocaleDateString("pt-PT")),el("div",txt.filter(Boolean).join(" · "),"mut"));
+  if(d){const e=el("div",sp=="bike"?(d>0?"▲ +"+d:"▼ "+d)+" W":d>0?"▲ "+d+" s mais rápido":"▼ "+-d+" s mais lento");e.style.color=d>0?"#3ecf8e":"#ff6b6b";info.append(e)}
+  bt.append(mSmall("Usar",()=>{if(sp=="swim")profile.css=t.css;else if(sp=="bike"){if(t.ftp)profile.ftp=t.ftp;if(t.lthr)profile.lthrb=t.lthr}else{if(t.pace)profile.tpace=t.pace;if(t.lthr)profile.lthr=t.lthr}
+    $("tpace").value=profile.tpace?fp(+profile.tpace):"";$("lthr").value=profile.lthr||"";$("css").value=profile.css?fp(+profile.css):"";$("ftp").value=profile.ftp||"";$("lthrb").value=profile.lthrb||"";saveState();render()}),
+   mSmall("Apagar",()=>{mData.tests=mData.tests.filter(y=>y!==t);mSave("tests")}));x.append(info,bt);s.append(x)});
+ const det=el("details");det.open=!l.length;det.append(el("summary","Registar um teste"));const sel=el("select");for(const [v,n] of Object.entries(mSports)){const o=el("option",n);o.value=v;sel.append(o)}sel.value=mSportSel;
+ const lm=el("label","Modalidade");lm.append(sel);const [ld,date]=mField("Data","date",iso(today())),[lp,pc]=mField("Ritmo no limiar (min:s por km)","text","","4:50"),[lf,hr]=mField("FC no limiar (bpm)","number"),
+  [l4,t4]=mField("Tempo nos 400 m (min:s)","text","","6:40"),[l2,t2]=mField("Tempo nos 200 m (min:s)","text","","3:10"),[lw,pw]=mField("Potência média em 20 min (W)","number");
+ const how=el("p",null,"mut"),g=el("div",null,"grid");g.append(lm,ld,lp,l4,l2,lw,lf);
+ const show=()=>{const v=mSportSel=sel.value;lp.hidden=v!="run";l4.hidden=l2.hidden=v!="swim";lw.hidden=v!="bike";lf.hidden=v=="swim";
+  how.textContent=v=="swim"?"Aquece, nada 400 m no máximo, descansa bem e nada 200 m no máximo. O ritmo crítico sai dos dois tempos.":v=="bike"?"Aquece e pedala 20 minutos no máximo que aguentas por igual. O FTP é 95% da potência média. A FC no limiar só se a souberes.":"Usa o ritmo e a FC de um teste ou prova de cerca de 30 minutos no máximo."};
+ sel.onchange=show;
+ const msg=el("div",null,"mut"),b=el("button","Guardar teste");b.onclick=()=>{const v=sel.value,h=+hr.value||null;let t=null;
+  if(!date.value){msg.textContent="Indica a data.";return}
+  if(v=="swim"){const a=mClock(t4.value),c=mClock(t2.value);if(!a||!c){msg.textContent="Indica os dois tempos (ex.: 6:40 e 3:10).";return}const css=Math.round((a-c)/2);
+   if(a<2*c||css<50||css>240){msg.textContent="Confirma os tempos: os 400 m deviam ser mais lentos por cada 100 m do que os 200 m.";return}t={t400:a,t200:c,css}}
+  else if(v=="bike"){const w=+pw.value;if(!(w>=60&&w<=700)&&!h){msg.textContent="Indica a potência média em 20 minutos ou a FC no limiar.";return}t={ftp:w>=60&&w<=700?Math.round(w*.95):null,lthr:h}}
+  else{const m=mClock(pc.value);if((pc.value.trim()&&!m)||(!m&&!h)){msg.textContent="Indica o ritmo (ex.: 4:50) ou a FC.";return}t={pace:m||null,lthr:h}}
+  mData.tests=[...mData.tests,{date:date.value,sport:v,...t}];mSave("tests")};
+ det.append(g,how,b,msg);s.append(det,el("p","\"Usar\" passa esses valores para o perfil, e as zonas são recalculadas.","mut"));show();mNote(s)}
 function mSections(top){mLoad();mForecast(top);mGear(top);mTests(top)}
