@@ -16,7 +16,7 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Verificar a chave e encontrar o projeto
         id: projeto
         run: |
@@ -33,10 +33,11 @@ jobs:
           jq -n --rawfile q supabase/schema.sql '{query: $q}' |
             curl -sS --fail-with-body -X POST "https://api.supabase.com/v1/projects/${{ steps.projeto.outputs.ref }}/database/query" \
               -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data-binary @-
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         if: steps.projeto.outputs.ref
         with:
-          version: latest
+          # versão fixa: com "latest" o GitHub recusa às vezes o pedido (rate limit) e a atualização falha
+          version: 2.122.0
       - name: Publicar as funções
         if: steps.projeto.outputs.ref
         run: |
