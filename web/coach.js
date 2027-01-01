@@ -42,7 +42,7 @@ function check(x){const flags=[],adj=[],steps=x.steps||[];
  return{flags,adjusted:[...new Set(adj)].join("; ")}}
 const lastHrv=()=>[...daily].reverse().find(d=>d.hrv!=null&&age(d)<=2);
 /* propostas de corrida */
-function proposals(){const box=$("prop");box.textContent="";const race=races().find(r=>choices[r[0]]=="vou"&&day(r[1])>=today()),left=race?Math.round((day(race[1])-today())/DAY):99,h=lastHrv(),tired=(h&&h.hrv_status&&h.hrv_status!="BALANCED")||ratio()>1.3;
+function proposals(){const box=$("prop");box.textContent="";const race=races().find(r=>choices[r[0]]=="vou"&&day(r[1])>=today()),left=race?Math.round((day(race[1])-today())/DAY):99,h=lastHrv(),tired=(h&&h.hrv_status&&h.hrv_status!="BALANCED")||ratio()>1.3||xAlertLevel()>0;
  const all_=[{id:"z2",title:"Corrida Z2 45 min",min:45,zone:2,how:"Contínuo a "+range(2)+", FC "+Math.round(LT()*.85)+"–"+Math.round(LT()*.89)},
   {id:"z4",title:"Limiar 3×8 min",min:50,zone:4,how:"15 min fáceis, 3×8 min a "+range(4)+" (2 min trote), 10 min fáceis"},
   {id:"z5",title:"Intervalos 6×3 min",min:48,zone:5,how:"15 min fáceis, 6×3 min a "+range(5)+" (2 min trote), 5 min fáceis"}];

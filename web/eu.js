@@ -1,8 +1,10 @@
 /* O que o relógio não sabe (sensações, dores, objetivo), peso, cadência/potência e resumo para uma IA. */
 let eCheck=[],eFor="",eSrc=null,eErr=false,eSent="";
+/* "não", "nada" ou "-" no campo das dores quer dizer que não há dores */
+const eClean=c=>c.pain&&/^\s*(n[ãa]o|nada|nenhum[ao]?|sem( dor(es)?)?|zero|ok|0|[-–—]+)\s*[.!]*\s*$/i.test(c.pain)?{...c,pain:null}:c;
 const eToday=()=>eCheck.find(c=>c.date==iso(today()));
 function eLoad(){if(eFor===uid&&eSrc===acts)return;eFor=uid;eSrc=acts;const who=uid;
- sb.from("checkin").select("*").eq("user_id",who).order("date",{ascending:false}).limit(30).then(r=>{if(who!==uid)return;eErr=!!r.error;eCheck=r.data||[];render()},()=>{eErr=true})}
+ sb.from("checkin").select("*").eq("user_id",who).order("date",{ascending:false}).limit(30).then(r=>{if(who!==uid)return;eErr=!!r.error;eCheck=(r.data||[]).map(eClean);render()},()=>{eErr=true})}
 const eField=(label,i)=>{const l=el("label",label);l.append(i);return l};
 const eSelect=(opts,val)=>{const s=el("select");for(const [v,n] of[["","–"],...opts.map((n,i)=>[String(i+1),n])]){const o=el("option",n);o.value=v;s.append(o)}s.value=val?String(val):"";return s};
 const eInput=(type,val,max)=>{const i=el("input");i.type=type;i.value=val??"";if(type=="text")i.maxLength=max||200;return i};
@@ -11,7 +13,7 @@ function eCheckin(top){const s=el("section");s.append(el("h2","Como te sentes ho
  p.placeholder="vazio se não houver";const g=el("div",null,"grid");g.append(eField("Cansaço",f),eField("Stress no trabalho",w),eField("Dores ou doença",p),eField("Notas (sono, alimentação…)",n));
  const b=el("button","Guardar"),m=el("span",eSent,"mut");eSent="";
  b.onclick=async()=>{const v={user_id:uid,date:iso(today()),fatigue:+f.value||null,work_stress:+w.value||null,pain:p.value.trim()||null,note:n.value.trim()||null};
-  const {error}=await sb.from("checkin").upsert(v,{onConflict:"user_id,date"});if(error){m.textContent=" Não foi possível guardar.";return}eCheck=[v,...eCheck.filter(x=>x.date!=v.date)];eSent=" Guardado.";render()};
+  const {error}=await sb.from("checkin").upsert(v,{onConflict:"user_id,date"});if(error){m.textContent=" Não foi possível guardar.";return}eCheck=[eClean(v),...eCheck.filter(x=>x.date!=v.date)];eSent=" Guardado.";render()};
  const row=el("div",null,"row");row.append(b,m);s.append(g,el("p"),row);if(eErr)s.append(el("p","Para guardar, falta correr de novo o schema.sql no Supabase.","mut"))}
 /* sinais subjetivos para o "forte ou leve?" */
 function eSignals(){const c=eToday(),o=[];

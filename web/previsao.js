@@ -41,7 +41,7 @@
   const week=d.filter(a=>a.date>=iso(mon)).length,usual=Math.max(1,Math.round(between(d,0,28).length/4));
   const m=el("div");m.style.cssText="border-left:4px solid "+GOOD+";padding-left:10px;margin-top:12px";
   if(streak>=2)m.append(el("b",streak+" semanas seguidas a treinar."));
-  const tired=xAlertList().length>0;
+  const tired=xAlertLevel()>0;
   m.append(el("div",tired?"Próximo passo: há alertas no separador Hoje, por isso hoje ganha quem recupera bem.":week>=usual?"Já fizeste os "+week+" treinos de uma semana normal. Recupera bem.":"Próximo passo: "+(usual-week)+(usual-week==1?" treino":" treinos")+" até domingo para igualares a tua semana normal."));
   box.append(m)}
  const prev=oToday;oToday=function(top){prev(top);draw()}})();

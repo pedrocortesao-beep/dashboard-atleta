@@ -66,6 +66,8 @@ const hrMax=()=>+profile.hrmax||Math.round(208-.7*(+profile.age||40));
 function load(a){if(a.tss)return a.tss;const i=a.hr?Math.min(1.1,a.hr/(+profile.lthr||hrMax()*.87)):.7;return a.min/60*i*i*100}
 /* dados */
 let plan=[],daily=[],uid=null;
+/* um zero no sono, na FC em repouso ou na VRC é falta de medição (relógio fora do pulso) */
+const dClean=x=>{for(const k of["sleep_h","rhr","hrv"])if(x[k]!=null&&!(+x[k]>0))x[k]=null;return x};
 const RECOVERY=location.hash.includes("type=recovery"); /* antes de o cliente limpar o endereço */
 const sb=supabase.createClient(DASHBOARD.url,DASHBOARD.key);
 const ok=r=>{if(r.error)throw r.error;return r.data};
@@ -80,7 +82,7 @@ function dedupe(l){const keep=l.filter(a=>!srcOf(a)),used={};
 async function load_(){const from=iso(new Date(Date.now()-200*DAY));
  const [a,d,p,r,s]=await Promise.all([all("activities",from),all("daily",from),all("plan",from),all("races"),sb.from("settings").select("*").then(ok)]);
  acts=a.map(x=>({id:x.id,date:x.date,sport:x.sport,min:+x.minutes,mov:+x.moving||0,km:+x.km||0,hr:x.hr||0,indoor:x.indoor,zones:x.zones,note:x.note,max_hr:x.max_hr,power:+x.power||0,cadence:+x.cadence||0}));
- daily=d;plan=p.map(x=>({...x,min:+x.minutes,km:+x.km||0}));
+ daily=d.map(dClean);plan=p.map(x=>({...x,min:+x.minutes,km:+x.km||0}));
  const base=new Set(BASE.map(x=>x[0]));extra=r.filter(x=>!base.has(x.id)).map(x=>[x.id,x.date,x.name,x.info||""]);
  choices=Object.fromEntries(r.filter(x=>x.choice).map(x=>[x.id,x.choice]));
  /* 165 e 300 juntos eram o valor automático da base de dados, não são do atleta */
@@ -95,7 +97,7 @@ $("out").onclick=async()=>{await sb.auth.signOut({scope:"local"});location.reloa
 /* analysis */
 const done=()=>acts.filter(a=>a.min>0&&age(a)>=0);
 function pace(sp,min,km){if(!km||!min)return"–";if(sp=="bike")return(km/(min/60)).toFixed(1).replace(".",",")+" km/h";const p=sp=="swim"?min/(km*10):min/km;let m=Math.floor(p),s=Math.round((p-m)*60);if(s==60){m++;s=0}return m+":"+String(s).padStart(2,"0")+(sp=="swim"?" /100 m":" /km")}
-function ratio(){const d=done();const first=Math.max(0,...d.map(age));if(first<21)return null;const c=sum(d.filter(a=>age(a)<28),load)/4;return c?sum(d.filter(a=>age(a)<7),load)/c:null}
+function ratio(){const d=done();const first=Math.max(0,...d.map(age));if(first<21)return null;const c=sum(d.filter(a=>age(a)<28),load)/(Math.min(28,first+1)/7);return c?sum(d.filter(a=>age(a)<7),load)/c:null}
 const restDays=()=>7-new Set(done().filter(a=>age(a)<7).map(a=>a.date)).size;
 function lastW(){const box=$("last");box.textContent="";const d=done().sort((a,b)=>b.date.localeCompare(a.date));if(!d.length){box.append(el("p","Ainda não há treinos sincronizados.","mut"));return}
  const a=d[0],z=a.hr?a.hr/hrMax():0;box.append(el("div",NAMES[a.sport]+" · "+dur(a.min)+(a.km?" · "+a.km.toFixed(1).replace(".",",")+" km · "+pace(a.sport,a.mov||a.min,a.km):""),"big"),el("div",day(a.date).toLocaleDateString("pt-PT")+(a.hr?" · FC média "+a.hr+" ("+Math.round(z*100)+"% da máx.)":""),"mut"));
@@ -110,7 +112,9 @@ function nextW(){const box=$("next");box.textContent="";const d=done();const up=
  const q=ratio(),rest=restDays(),recent=d.filter(a=>age(a)<14).length;const race=races().find(r=>choices[r[0]]=="vou"&&day(r[1])>=today());const left=race?Math.round((day(race[1])-today())/DAY):null;
  const wk=sp=>sum(d.filter(a=>a.sport==sp&&age(a)<7),a=>a.min);const low=[...S].sort((a,b)=>wk(a)-wk(b))[0];
  const L0=+profile.lthr,z2=L0?Math.round(L0*.85)+"–"+Math.round(L0*.89)+" bpm na corrida":Math.round(hrMax()*.65)+"–"+Math.round(hrMax()*.75)+" bpm";let t,w;
- if(!recent){t="Regresso: 30–40 min fáceis de "+NAMES[low].toLowerCase();w="Há 2 semanas sem treinos registados."}
+ const al=xAlertList().find(x=>x[2]);
+ if(al){t="Descanso ou 30 min muito leves de natação (técnica)";w="Há um alerta no separador Hoje: "+al[0]+"."}
+ else if(!recent){t="Regresso: 30–40 min fáceis de "+NAMES[low].toLowerCase();w="Há 2 semanas sem treinos registados."}
  else if(left!=null&&left<=7){t="Afinação: 30 min fáceis com 4 × 1 min a ritmo de prova";w=race[2]+" é daqui a "+left+" dias."}
  else if(q>1.3||rest==0){t="Descanso ou 30 min muito leves de natação (técnica)";w=rest==0?"Não tiveste nenhum dia de descanso nos últimos 7. Aos "+profile.age+" anos a recuperação conta.":"Os últimos 7 dias pesaram bem mais do que o habitual."}
  else{t={swim:"Natação 45 min: aquecimento, 10 × 100 m moderado (20 s pausa), retorno à calma",bike:"Ciclismo 75 min em zona 2 ("+z2+")",run:"Corrida 45 min em zona 2 ("+z2+") com 4 retas no fim"}[low];w=NAMES[low]+" foi a modalidade com menos tempo nos últimos 7 dias."}

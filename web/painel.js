@@ -24,7 +24,7 @@
   const g=el("div",null,"kpis");
   const l=mine(within(0,days)),L=sum(l,load),P=sum(mine(within(days,2*days)),load);
   g.append(tile(xN(sum(l,a=>a.min)/60,1)+" h","treino em "+days+" dias","carga "+xN(L)+(P&&firstAge()>=2*days-1?" ("+(L>=P?"+":"")+xN(100*(L/P-1))+"%)":"")));
-  const w=sum(mine(within(0,7)),load),m=sum(mine(within(0,28)),load)/4,q=firstAge()>=21&&m?w/m:null;
+  const w=sum(mine(within(0,7)),load),m=sum(mine(within(0,28)),load)/(Math.min(28,firstAge()+1)/7),q=firstAge()>=21&&m?w/m:null;
   g.append(q==null?tile("–","semana face ao habitual","pouco histórico"):tile(xN(q,2)+"×","semana face ao habitual",q>1.3?"bem acima":q<.8?"abaixo":"dentro do habitual",q>1.3?WARN:""));
   const s=avg(vals("sleep_h",0,days));
   g.append(s==null?tile("–","sono médio","sem dados"):tile(xN(s,1)+" h","sono médio",days+" dias",s>=7?GOOD:s>=6?WARN:BAD));
