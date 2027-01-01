@@ -67,7 +67,7 @@ function aIntensity(box){const L=LT(),l=done().filter(a=>a.sport=="run"&&a.hr);i
  const C=["#2f66ad","#6aa0e8","#d6e5fa"],T=[0,1,2].map(k=>sum(cols,c=>c[k])),tot=sum(T,x=>x);s.append(el("div",tot?Math.round(100*T[0]/tot)+"% fácil em 12 semanas":"Sem corridas em 12 semanas","big"),el("div","Referência habitual: cerca de 80% fácil. Minutos por semana, pela FC média de cada treino.","mut"),xKey([["Fácil (até "+aEasy()+")",C[0]],["Moderado",C[1]],["Forte ("+Math.ceil(L*.95)+" ou mais)",C[2]]]));
  xStack(s,lab,cols,C,i=>"Semana de "+lab[i]+": fácil "+dur(cols[i][0])+", moderado "+dur(cols[i][1])+", forte "+dur(cols[i][2]),"Intensidade da corrida por semana");
  const h=aRunsHard();if(h.n>=5&&h.p>.4)s.append(el("p","→ Faz 3 em cada 4 corridas abaixo de "+aEasy()+" bpm, mesmo que tenhas de abrandar ou caminhar nas subidas."));
- if(!+profile.lthr)s.append(el("p","⚠ Falta a tua FC no limiar, em Mais → O teu perfil. Até lá uso "+L+" bpm.","mut"))}
+ if(!+profile.lthr)s.append(el("p","⚠ Falta a tua FC no limiar, em Mais → Limiares e zonas. Até lá uso "+L+" bpm.","mut"))}
 /* botão Sincronizar */
 async function syncNow(b,full){const out=$("syncmsg");b.disabled=true;out.textContent="A sincronizar com o Garmin… pode demorar até um minuto.";
  try{const {data,error}=await sb.functions.invoke("sincronizar",{body:full?{full:true}:{}});if(error){const c=error.context&&error.context.status;if(c==401){b.disabled=false;out.textContent="";await sb.auth.signOut({scope:"local"});await session(null);$("status").textContent="A sessão terminou. Entra outra vez para sincronizar.";return}out.textContent=c==404?"A função de sincronização ainda não está instalada.":"Não foi possível sincronizar. Tenta de novo."}

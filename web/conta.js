@@ -9,7 +9,7 @@
  /* quem chega pela ligação do email escolhe logo a nova palavra-passe */
  let shown=false;function recovery(){if(shown)return;shown=true;const s=el("section");s.id="recovery";s.append(el("h2","Escolhe uma palavra-passe nova"));passForm(s,()=>{history.replaceState(null,"",location.pathname);setTimeout(()=>s.remove(),2000)});$("status").after(s)}
  if(RECOVERY)recovery();sb.auth.onAuthStateChange?.(e=>{if(e=="PASSWORD_RECOVERY")recovery()});
- const s=el("section");s.append(el("h2","Conta e dados"));passForm(s);
+ const s=el("section");s.append(el("h2","Conta e dados"),$("outp"));passForm(s);
  const h=el("h2","Apagar os meus dados");h.style.marginTop="14px";const l=el("label","Escreve APAGAR para confirmar"),c=el("input"),b=el("button","Apagar tudo"),m=el("p",null,"mut");b.type="button";m.setAttribute("role","status");l.append(c);
  s.append(h,el("p","Apaga treinos, sono, plano, provas, resultados, registos diários, perfil e a chave do Garmin. Não há volta atrás: faz primeiro a cópia de segurança. A conta de acesso (email) continua a existir; para a eliminar, pede ao administrador.","mut"),l,el("p"),b,m);$("app").append(s);
  b.onclick=async()=>{if(c.value.trim()!="APAGAR"){m.textContent="Escreve APAGAR em maiúsculas.";return}b.disabled=true;m.textContent="A apagar…";const who=uid;

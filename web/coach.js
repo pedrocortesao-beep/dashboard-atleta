@@ -30,7 +30,7 @@ function check(x){const flags=[],adj=[],steps=x.steps||[];
  /* numa série, o ritmo médio não diz nada sobre a zona */
  const list=steps.length?steps:/\d\s*[x×]\s*[\d(]/i.test(x.title)?[]:[{zone:zTitle(x.title),pace_s:x.km&&x.min?x.min*60/x.km:0}];
  for(const s of list){const z=+s.zone||(steps.length?0:zTitle(x.title)),p=+s.pace_s||0;
-  if(z&&p&&!+profile.tpace&&!flags.some(t=>t.startsWith("Sem o teu ritmo")))flags.push("Sem o teu ritmo no limiar não confirmo a zona (Mais → O teu perfil).");
+  if(z&&p&&!+profile.tpace&&!flags.some(t=>t.startsWith("Sem o teu ritmo")))flags.push("Sem o teu ritmo no limiar não confirmo a zona (Mais → Limiares e zonas).");
   if(z&&p&&+profile.tpace){const real=zoneOf(p);if(real!=z){flags.push("Indica Z"+z+", mas "+fp(p)+"/km é Z"+real+" para o teu limiar.");adj.push((s.reps>1?s.reps+"× ":"")+"Z"+z+" a "+range(z))}}
   if(p&&!z&&+profile.tpace&&p<TP()*.99&&(+s.minutes||0)>=20)flags.push((+s.minutes)+" min a "+fp(p)+"/km está acima do limiar: não é sustentável.")
   if(z&&z<=2&&p&&+profile.lthr){const near=done().filter(a=>a.sport=="run"&&a.hr&&a.km&&age(a)<60&&Math.abs(a.min*60/a.km-p)<=10);
@@ -47,7 +47,7 @@ function proposals(){const box=$("prop");box.textContent="";const race=races().f
   {id:"z4",title:"Limiar 3×8 min",min:50,zone:4,how:"15 min fáceis, 3×8 min a "+range(4)+" (2 min trote), 10 min fáceis"},
   {id:"z5",title:"Intervalos 6×3 min",min:48,zone:5,how:"15 min fáceis, 6×3 min a "+range(5)+" (2 min trote), 5 min fáceis"}];
  const best=tired||left<=3?"z2":left<=21?"z4":new Date().getDate()%2?"z4":"z5";
- if(!+profile.tpace)box.append(el("p","Ritmos estimados para um limiar de 5:00/km: preenche o teu em Mais → O teu perfil.","mut"));
+ if(!+profile.tpace)box.append(el("p","Ritmos estimados para um limiar de 5:00/km: preenche o teu em Mais → Limiares e zonas.","mut"));
  box.append(el("p",tired?"Há sinais de fadiga: recomendo o treino fácil.":left<99?"Faltam "+left+" dias para a próxima prova.":"Sem prova marcada.","mut"));
  for(const o of all_.sort((a,b)=>(b.id==best)-(a.id==best))){const r=el("div",null,"race"),i=el("div");i.append(el("b",(o.id==best?"★ ":"")+o.title),el("div",o.how,"mut"));
   const d=el("input");d.type="date";d.value=iso(new Date(Date.now()+DAY));d.style.width="auto";const bt=el("button","Juntar");bt.onclick=()=>addPlan({date:d.value,sport:"run",minutes:o.min,title:o.title+" (Z"+o.zone+")"});const row=el("div",null,"row");row.append(d,bt);r.append(i,row);box.append(r)}}
@@ -96,6 +96,6 @@ function charts(){const W=[],E=[];for(let i=11;i>=0;i--){const d=today();d.setDa
   if(before){const d=Math.round(before.v-now.v),same=Math.abs(d)<5,t=el("div",same?"Igual às 6 semanas anteriores":Math.abs(d)+" s/km "+(d>0?"mais rápido":"mais lento")+" que nas 6 semanas anteriores");t.style.color=same?C_SAME:d>0?C_UP:C_DOWN;h.append(t)}
   box.prepend(h);box.append(el("p","Cada ponto junta as corridas ao ar livre das 6 semanas até essa data (agora "+now.n+") e usa o valor do meio, por isso um dia mau quase não conta. Ficam de fora a passadeira, menos de 20 min e esforços máximos.","mut"))}
  else box.append(el("p","São precisas pelo menos 4 corridas ao ar livre com FC em 6 semanas.","mut"));
- if(!+profile.lthr)box.append(el("p","⚠ A FC de Z2 é estimada: preenche a FC no limiar em Mais → O teu perfil.","mut"));
+ if(!+profile.lthr)box.append(el("p","⚠ A FC de Z2 é estimada: preenche a FC no limiar em Mais → Limiares e zonas.","mut"));
  const d1=3600/TP(),t=km=>{const s=Math.round(3600*Math.pow(km/d1,1.06));return fp(s)};$("pred").textContent="Estimativa pelo teu limiar, sem prova antes: 5 km "+t(5)+" · 10 km "+t(10)+" (min:s). Em triatlo ou duatlo conta com mais lento."}
 function coach(){proposals();charts()}

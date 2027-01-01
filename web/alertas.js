@@ -5,7 +5,7 @@ function xAlertList(){const out=[],when=d=>day(d).toLocaleDateString("pt-PT",{da
  const r=last("rhr");if(r&&(r.v>=100||r.m&&r.v>=r.m+7))out.push(["FC em repouso alta: "+xN(r.v)+" bpm em "+r.on+(r.m?" (o teu normal é "+xN(r.m)+")":""),"Pode ser cansaço, doença, calor ou álcool. Evita treino intenso e, se se mantiver vários dias, fala com um médico.",2]);
  const h=last("hrv");if(h&&h.m&&h.v<=h.m*.75)out.push(["VRC muito baixa: "+xN(h.v)+" ms em "+h.on+" (o teu normal é "+xN(h.m)+")","Recuperação fraca: prefere treino leve ou descanso.",2]);
  const max=hrMax(),recent=done().filter(a=>age(a)<14),peak=recent.filter(a=>+a.max_hr>max+5).sort((a,b)=>b.max_hr-a.max_hr)[0];
- if(peak)out.push(["FC acima da máxima: "+peak.max_hr+" bpm em "+when(peak.date)+" (máxima "+(profile.hrmax?"indicada":"estimada")+" "+max+")",(profile.hrmax?"":"Se já mediste a tua máxima, indica-a em Mais → O teu perfil. ")+"Pode ser erro do sensor; se sentiste palpitações ou tonturas, fala com um médico.",0]);
+ if(peak)out.push(["FC acima da máxima: "+peak.max_hr+" bpm em "+when(peak.date)+" (máxima "+(profile.hrmax?"indicada":"estimada")+" "+max+")",(profile.hrmax?"":"Se já mediste a tua máxima, indica-a em Mais → Limiares e zonas. ")+"Pode ser erro do sensor; se sentiste palpitações ou tonturas, fala com um médico.",0]);
  /* com o limiar indicado, só conta acima dele: um treino forte abaixo do limiar é normal */
  const top=Math.max(max*.92,(+profile.lthr||0)*1.02),long=recent.filter(a=>+a.hr>top&&a.min>=30).sort((a,b)=>b.hr-a.hr)[0];
  if(long)out.push(["FC média muito alta: "+long.hr+" bpm durante "+dur(long.min)+" em "+when(long.date),"Confirma se foi prova ou teste. Num treino normal é esforço a mais ou erro do sensor.",0]);

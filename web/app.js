@@ -28,14 +28,15 @@ function pLoad(){if(pFor===uid&&pSrc===acts)return;pFor=uid;pSrc=acts;const who=
  Promise.all([sb.from("athlete").select("*").eq("user_id",who).maybeSingle().then(r=>r.data||{}),
   sb.from("settings").select("*").eq("user_id",who).maybeSingle().then(r=>r.data||{}),all("activities").catch(()=>[])]).then(([g,m,a])=>{if(who!==uid)return;
    pAth={g,m};pAll=a.map(x=>({date:x.date,sport:x.sport,min:+x.minutes,mov:+x.moving||0,km:+x.km||0,indoor:x.indoor,hr:x.hr||0}));
-   if(g.birth_date){profile.age=Math.floor((today()-day(g.birth_date))/DAY/365.25);$("age").value=profile.age}render()}).catch(()=>{pAth={g:{},m:{}};pAll=[]})}
+   if(g.birth_date){profile.age=Math.floor((today()-day(g.birth_date))/DAY/365.25);$("age").value=profile.age;$("age").parentNode.hidden=true}render()}).catch(()=>{pAth={g:{},m:{}};pAll=[]})}
 function pAthlete(box){const s=xSec(box,"O atleta");if(!pAth){s.append(el("p","A carregar…","mut"));return}
  const {g,m}=pAth,name=m.name||g.full_name,weight=+m.weight||+g.weight_kg,grid=el("div",null,"kpis");
  s.append(el("div",name||"Sem nome","big"));
  const tile=(v,l,note)=>grid.append(xTile(v,l,note));
+ const yr=today().getFullYear(),ag=wAge(yr);if(ag&&ag.age>=20){const lo=ag.age-ag.age%5;tile(lo+"-"+(lo+4),"escalão "+yr,ag.est?"pela idade do perfil":ag.age+" anos a 31/12")}
  tile(g.birth_date?profile.age+" anos":(profile.age||"–")+" anos","idade",g.birth_date?"do Garmin":"do perfil");
- if(g.fitness_age)tile(xN(+g.fitness_age)+" anos","idade fitness","do Garmin");
  if(weight)tile(xN(weight,1)+" kg","peso",m.weight?"indicado por ti":"do Garmin");
+ if(g.fitness_age)tile(xN(+g.fitness_age)+" anos","idade fitness","do Garmin");
  if(g.height_cm)tile(xN(+g.height_cm)+" cm","altura");
  if(weight&&g.height_cm)tile(xN(weight/(g.height_cm/100)**2,1),"índice de massa corporal");
  s.append(grid);

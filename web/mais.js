@@ -42,10 +42,10 @@ function mGear(box){const s=xSec(box,"Sapatilhas e bicicleta");if(!pAll){s.appen
  const add=el("button","Guardar");add.onclick=()=>{if(!name.value.trim()||!from.value||!(+max.value>0)){msg.textContent="Indica o nome, a data e o limite de km.";return}mData.gear=[...mData.gear,{type:sel.value,name:name.value.trim(),from:from.value,start:+start.value||0,max:+max.value}];mSave("gear")};
  det.append(g,el("p"),add,msg);s.append(det,el("p","Cada par conta todas as corridas do período: arruma o antigo quando mudares. A app só conhece os treinos sincronizados.","mut"));mNote(s)}
 /* testes de limiar */
-function mTests(box){const s=xSec(box,"Testes e zonas"),l=[...mData.tests].sort((a,b)=>b.date.localeCompare(a.date));
+function mTests(box){const s=xSec(box,"Testes de limiar"),l=[...mData.tests].sort((a,b)=>b.date.localeCompare(a.date));
  l.forEach((t,i)=>{const prev=l[i+1],x=el("div",null,"race"),info=el("div"),bt=el("div",null,"row");const d=prev&&t.pace&&prev.pace?prev.pace-t.pace:0;
   info.append(el("b",day(t.date).toLocaleDateString("pt-PT")),el("div",[t.pace&&fp(t.pace)+" /km",t.lthr&&t.lthr+" bpm",d&&(d>0?"▲ "+d+" s mais rápido":"▼ "+-d+" s mais lento")].filter(Boolean).join(" · "),"mut"));
-  bt.append(mSmall("Usar",()=>{if(t.pace)profile.tpace=t.pace;if(t.lthr)profile.lthr=t.lthr;$("tpace").value=profile.tpace||"";$("lthr").value=profile.lthr||"";saveState();render()}),mSmall("Apagar",()=>{mData.tests=mData.tests.filter(y=>y!==t);mSave("tests")}));x.append(info,bt);s.append(x)});
+  bt.append(mSmall("Usar",()=>{if(t.pace)profile.tpace=t.pace;if(t.lthr)profile.lthr=t.lthr;$("tpace").value=profile.tpace?fp(+profile.tpace):"";$("lthr").value=profile.lthr||"";saveState();render()}),mSmall("Apagar",()=>{mData.tests=mData.tests.filter(y=>y!==t);mSave("tests")}));x.append(info,bt);s.append(x)});
  const det=el("details");det.open=!l.length;det.append(el("summary","Registar um teste"));const g=el("div",null,"grid"),[ld,date]=mField("Data","date",iso(today())),[lp,pc]=mField("Ritmo no limiar (min:s por km)","text","","4:50"),[lf,hr]=mField("FC no limiar (bpm)","number");g.append(ld,lp,lf);
  const msg=el("div",null,"mut"),b=el("button","Guardar teste");b.onclick=()=>{const m=pc.value.trim().match(/^(\d{1,2}):([0-5]\d)$/),h=+hr.value;if(!date.value||(pc.value.trim()&&!m)||(!m&&!(h>0))){msg.textContent="Indica a data e o ritmo (ex.: 4:50) ou a FC.";return}
   mData.tests=[...mData.tests,{date:date.value,pace:m?+m[1]*60+ +m[2]:null,lthr:h||null}];mSave("tests")};

@@ -11,7 +11,13 @@ const oMap=[
 
  [/^Outras análises/,"analise",0],[/^Intensidade da/,"analise",1],[/^Evolução na corrida/,"analise",2],[/^FC em repouso/,"analise",3],[/^Sono por fases/,"analise",4],[/^Todos os dias/,"analise",5],[/^Horas por mês/,"analise",6],[/^Records/,"analise",7,1],[/^Cadência/,"analise",9,1],[/^Evolução do peso/,"analise",10,1],
 
- [/^Licença federativa/,"mais",0],[/^Ligação/,"mais",1],[/^Outras plataformas/,"mais",1],[/^O atleta/,"mais",2],[/^Objetivo/,"mais",3],[/^Que provas queres/,"mais",4,1],[/^O teu perfil/,"mais",5,1],[/^Testes e zonas/,"mais",6,1],[/^Sapatilhas/,"mais",7,1],[/^Instalar/,"mais",8],[/^Cópia de segurança/,"mais",9,1],[/^Conta e dados/,"mais",10,1],[/^Resumo para/,"mais",11,1]];
+ /* separador Mais, do mais importante para o menos; a Ligação sobe ao topo enquanto precisar de atenção */
+ [/^Ligação/,"mais",()=>gAlert()?0:21,()=>!gAlert()],
+ [/^O atleta/,"mais",2],[/^Objetivo/,"mais",3,()=>!!(pAth&&pAth.m&&pAth.m.goal)],[/^Limiares e zonas/,"mais",4,()=>!!(+profile.lthr&&+profile.tpace)],[/^Testes de limiar/,"mais",5,1],[/^Sapatilhas/,"mais",6,1],
+ [/^Que provas queres/,"mais",11,1],[/^Licença federativa/,"mais",12,()=>!!(pAth&&pAth.m&&pAth.m.licence)],
+ [/^Outras plataformas/,"mais",22,1],
+ [/^Conta e dados/,"mais",31,1],[/^Cópia de segurança/,"mais",32,1],[/^Resumo para/,"mais",33,1],[/^Instalar/,"mais",34,1]];
+const oGroups=[["Eu",1],["Provas",10],["Ligações",20],["App e conta",30]];
 const oOpen={};
 function oToday(top){const s=el("section");s.append(el("h2","Treino de hoje"));top.append(s);
  if(!plan.length){s.append(el("p","Ainda não há plano carregado.","mut"));const b=el("button","Carregar o plano");b.type="button";b.onclick=()=>{oOpen["Plano do treinador"]=true;xTab="treino";xNav();$("photo").closest("section").scrollIntoView()};s.append(b);return}
@@ -19,11 +25,14 @@ function oToday(top){const s=el("section");s.append(el("h2","Treino de hoje"));t
  for(const x of l){s.append(el("div",x.title||NAMES[x.sport]||x.sport,"big"),el("div",[NAMES[x.sport],planTxt(x),!planM(x)&&x.km&&xN(x.km,1)+" km"].filter(Boolean).join(" · "),"mut"));const c=check(x);c.flags.forEach(t=>s.append(el("div","⚠ "+t)));if(c.adjusted)s.append(el("div","Sugestão: "+c.adjusted,"mut"))}
  if(l.length&&xAlertLevel())s.append(el("div","⚠ Há alertas acima: se o treino for intenso, troca por um leve."))}
 function oLayout(){const app=$("app");
- if(!$("ocss"))document.head.append(Object.assign(el("style","#app{display:flex;flex-direction:column}#xTop,#xMore,#xRes{display:contents}#app>.row{order:-1}#app[hidden]{display:none}section.fold>h2:first-child{cursor:pointer;margin:0;display:flex;justify-content:space-between}section.fold>h2:first-child::after{content:'▾';color:var(--mut)}section.fold.shut>h2:first-child::after{content:'▸'}section.fold:not(.shut)>h2:first-child{margin-bottom:8px}section.fold.shut>:not(h2:first-child){display:none!important}"),{id:"ocss"}));
+ if(!$("ocss"))document.head.append(Object.assign(el("style","#app{display:flex;flex-direction:column}#xTop,#xMore,#xRes{display:contents}#app>.row{order:-1}#app[hidden]{display:none}section.fold>h2:first-child{cursor:pointer;margin:0;display:flex;justify-content:space-between}section.fold>h2:first-child::after{content:'▾';color:var(--mut)}section.fold.shut>h2:first-child::after{content:'▸'}section.fold:not(.shut)>h2:first-child{margin-bottom:8px}section.fold.shut>:not(h2:first-child){display:none!important}#app>.xgrp{order:0;color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:6px 2px -4px}"),{id:"ocss"}));
+ for(const [n,o] of oGroups){let g=$("xg"+o);if(!g){g=el("div",n,"row xgrp");g.id="xg"+o;g.setAttribute("role","heading");g.setAttribute("aria-level","2");app.append(g)}g.style.order=o;g.classList.toggle("off",xTab!="mais")}
  for(const s of app.querySelectorAll("section")){const h=s.querySelector("h2"),t=h?h.textContent:"",hero=s.classList.contains("hero"),m=hero?[0,"inicio",1]:oMap.find(x=>x[0].test(t))||[0,"analise",40];
-  s.style.order=m[2]||0;s.classList.toggle("off",m[1]!=xTab);
-  if(m[3]&&h&&h===s.firstElementChild){s.classList.add("fold");s.classList.toggle("shut",!oOpen[t]);h.tabIndex=0;h.setAttribute("role","button");h.setAttribute("aria-expanded",!!oOpen[t]);
-   h.onclick=()=>{oOpen[t]=!oOpen[t];s.classList.toggle("shut",!oOpen[t]);h.setAttribute("aria-expanded",oOpen[t])};h.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();h.click()}}}}}
+  s.style.order=(typeof m[2]=="function"?m[2]():m[2])||0;s.classList.toggle("off",m[1]!=xTab);
+  if(m[3]&&h&&h===s.firstElementChild){const open=oOpen[t]??!(typeof m[3]=="function"?m[3]():true);s.classList.add("fold");s.classList.toggle("shut",!open);h.tabIndex=0;h.setAttribute("role","button");h.setAttribute("aria-expanded",open);
+   h.onclick=()=>{oOpen[t]=s.classList.contains("shut");s.classList.toggle("shut",!oOpen[t]);h.setAttribute("aria-expanded",oOpen[t])};h.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();h.click()}};
+   /* quem está a escrever num bloco não o vê fechar-se quando fica preenchido */
+   s.onfocusin=e=>{if(e.target!==h)oOpen[t]=true}}}}
 const oNav=xNav;xNav=function(){oNav();oLayout();oSync()};
 (function(){const sec=el("section",null,"wide");sec.append(el("h2","Outras análises"),el("p","O que não está nos outros separadores.","mut"));$("app").append(sec)})();
 /* importar um plano a partir de um ficheiro, sem escrever no Supabase à mão */
