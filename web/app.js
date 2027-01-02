@@ -1,6 +1,15 @@
 /* Criar conta, instalar a aplicação, ficha do atleta e recordes. */
 let pAth=null,pAll=null,pFor="",pSrc=null;
 
+/* porque é que o registo ou o email falharam */
+function authWhy(e){const t=(e.code||"")+" "+(e.message||"");
+ if(/email_address_not_authorized|not authorized/i.test(t))return "O envio de emails ainda não está configurado para endereços novos. Avisa o administrador.";
+ if(/rate.?limit/i.test(t))return "Foram enviados demasiados emails. Tenta daqui a uma hora.";
+ if(/signup_disabled|signups? (are )?(not allowed|disabled)/i.test(t))return "O registo está fechado. Pede ao administrador que te crie a conta.";
+ if(/weak_password/i.test(t))return "Palavra-passe demasiado fraca. Usa uma mais comprida, com letras e números.";
+ if(/email_address_invalid|validate email/i.test(t))return "Esse email não é válido.";
+ return ""}
+
 /* criar conta */
 (()=>{const box=$("login"),b=el("button","Criar conta");b.type="button";
  const d=el("div"),ok_=el("input"),lb=el("label"),go=el("button","Confirmar registo"),msg=el("p",null,"mut");d.hidden=true;ok_.type="checkbox";ok_.style.width="auto";go.type="button";msg.setAttribute("role","status");
@@ -11,7 +20,7 @@ let pAth=null,pAll=null,pFor="",pSrc=null;
   if(!email||password.length<8){msg.textContent="Indica o email e uma palavra-passe com 8 ou mais caracteres.";return}
   if(!ok_.checked){msg.textContent="Para criar a conta tens de aceitar.";return}
   go.disabled=true;const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});go.disabled=false;
-  if(error){msg.textContent=/not allowed|disabled/i.test(error.message)?"O registo está fechado. Pede ao administrador que te crie a conta.":"Não foi possível criar a conta. Tenta outra palavra-passe ou mais tarde.";return}
+  if(error){msg.textContent=authWhy(error)||"Não foi possível criar a conta"+(error.code?" ("+error.code+")":"")+". Tenta outra palavra-passe ou mais tarde.";return}
   if(data.session)session(data.session);else msg.textContent="Vê o teu email e carrega no link de confirmação. Depois entra aqui."}})();
 
 /* instalar */

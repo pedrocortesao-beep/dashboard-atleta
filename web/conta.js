@@ -2,7 +2,7 @@
 (function(){const login=$("login"),forgot=el("button","Esqueci a palavra-passe"),msg=el("p",null,"mut");forgot.type="button";msg.setAttribute("role","status");login.append(forgot,msg);
  forgot.onclick=async()=>{const email=$("em").value.trim();if(!email){msg.textContent="Escreve primeiro o teu email.";return}forgot.disabled=true;
   const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});forgot.disabled=false;
-  msg.textContent=error?"Não foi possível enviar. Espera uns minutos e tenta de novo.":"Se o email tiver conta, vais receber uma ligação para escolher outra palavra-passe."};
+  msg.textContent=error?authWhy(error)||"Não foi possível enviar. Espera uns minutos e tenta de novo.":"Se o email tiver conta, vais receber uma ligação para escolher outra palavra-passe."};
  function passForm(box,done){const l=el("label","Palavra-passe nova (pelo menos 8 caracteres)"),i=el("input"),b=el("button","Guardar palavra-passe"),m=el("p",null,"mut");i.type="password";i.autocomplete="new-password";b.type="button";m.setAttribute("role","status");l.append(i);box.append(l,el("p"),b,m);
   b.onclick=async()=>{if(i.value.length<8){m.textContent="Usa pelo menos 8 caracteres.";return}b.disabled=true;const {error}=await sb.auth.updateUser({password:i.value});b.disabled=false;
    m.textContent=error?"Não foi possível guardar. Tenta outra palavra-passe ou entra de novo.":"Palavra-passe alterada.";if(!error){i.value="";done&&done()}}}
