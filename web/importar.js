@@ -76,31 +76,57 @@
    m+=12742000*Math.asin(Math.sqrt(Math.sin((b[0]-a[0])/2)**2+Math.cos(a[0])*Math.cos(b[0])*Math.sin((b[1]-a[1])/2)**2))}
   const trk=tags(doc,"trk")[0],name=trk?txt(trk,"name"):"",sport=sportOf((trk?txt(trk,"type"):"")+" "+name),sec=(to-at)/1000;
   const x=activity("gpx",{key:at.toISOString()+":"+sport,date:iso(at),sport,name:name.slice(0,120),min:sec/60,km:m/1000,hr:avg(pts.map(p=>num(txt(p,"hr"))).filter(v=>v>0))});if(x)out.acts.push(x)}
- /* ZIP (Strava e TrainingPeaks): só se leem as entradas necessárias, para aguentar arquivos grandes no telemóvel */
+ /* Apple Watch: exportação da app Saúde (export.xml). Pode passar de 1 GB, por isso lê-se aos bocados e só os <Workout>. */
+ function appleWorkout(block,out){const w=xml(block).documentElement;if(w.localName!="Workout")return;
+  const at=k=>w.getAttribute(k)||"",type=at("workoutActivityType").replace("HKWorkoutActivityType",""),
+   sport={Running:"run",Cycling:"bike",Swimming:"swim",SwimBikeRun:"brick",TraditionalStrengthTraining:"strength",FunctionalStrengthTraining:"strength",CoreTraining:"strength"}[type]||"other";
+  const stat=id=>tags(w,"WorkoutStatistics").find(x=>x.getAttribute("type")=="HKQuantityTypeIdentifier"+id),val=(id,k)=>Number(stat(id)?.getAttribute(k))||0;
+  const toKm=(v,u)=>v*({km:1,m:.001,mi:1.609344,yd:.0009144}[u]||0),dist=stat({run:"DistanceWalkingRunning",bike:"DistanceCycling",swim:"DistanceSwimming"}[sport]||"DistanceWalkingRunning");
+  const km=dist?toKm(Number(dist.getAttribute("sum"))||0,dist.getAttribute("unit")):toKm(Number(at("totalDistance"))||0,at("totalDistanceUnit"));
+  const min=(Number(at("duration"))||0)*({s:1/60,min:1,hr:60,h:60}[at("durationUnit")||"min"]||0),start=at("startDate");
+  const steps=Number(stat("StepCount")?.getAttribute("sum"))||0;
+  const a=activity("apple",{key:start+":"+sport,date:date(start),sport,min,moving:min,km,hr:val("HeartRate","average"),max_hr:val("HeartRate","maximum"),
+   power:val(sport=="bike"?"CyclingPower":"RunningPower","average"),cadence:sport=="bike"?val("CyclingCadence","average"):sport=="run"&&min?steps/min:0,
+   indoor:tags(w,"MetadataEntry").some(x=>x.getAttribute("key")=="HKIndoorWorkout"&&x.getAttribute("value")=="1")});if(a)out.acts.push(a)}
+ async function fromApple(stream,out,progress){const r=stream.pipeThrough(new TextDecoderStream()).getReader();let buf="",size=0,shown=0;
+  for(;;){const{done,value}=await r.read();if(done)break;buf+=value;size+=value.length;
+   for(;;){const i=buf.indexOf("<Workout ");if(i<0){buf=buf.slice(-9);break}
+    const j=buf.indexOf(">",i);let end=-1;if(j>0){if(buf[j-1]=="/")end=j+1;else{const k=buf.indexOf("</Workout>",j);if(k>0)end=k+10}}
+    if(end<0){buf=buf.slice(i);break}
+    appleWorkout(buf.slice(i,end),out);buf=buf.slice(end)}
+   if(size-shown>2e7){shown=size;progress?.("A ler… "+Math.round(size/1e6)+" MB, "+out.acts.length+" treinos")}}}
+ /* ZIP (Strava, TrainingPeaks e Saúde): só se leem as entradas necessárias, para aguentar arquivos grandes no telemóvel */
  async function unzip(file){const tail=new DataView(await file.slice(Math.max(0,file.size-65558)).arrayBuffer());let i=tail.byteLength-22;while(i>=0&&tail.getUint32(i,true)!=0x06054b50)i--;if(i<0)throw new Error("zip");
   const n=tail.getUint16(i+10,true),size=tail.getUint32(i+12,true),off=tail.getUint32(i+16,true),buf=await file.slice(off,off+size).arrayBuffer(),cd=new DataView(buf),list=[];
   for(let k=0,p=0;k<n&&p+46<=cd.byteLength;k++){const method=cd.getUint16(p+10,true),csize=cd.getUint32(p+20,true),len=cd.getUint16(p+28,true),local=cd.getUint32(p+42,true),name=new TextDecoder().decode(new Uint8Array(buf,p+46,len));
    p+=46+len+cd.getUint16(p+30,true)+cd.getUint16(p+32,true);
-   list.push({name,async blob(){const lh=new DataView(await file.slice(local,local+30).arrayBuffer()),start=local+30+lh.getUint16(26,true)+lh.getUint16(28,true),b=file.slice(start,start+csize);
-    return method==8?new Response(b.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob():b}})}
+   const stream=async()=>{const lh=new DataView(await file.slice(local,local+30).arrayBuffer()),start=local+30+lh.getUint16(26,true)+lh.getUint16(28,true),b=file.slice(start,start+csize).stream();
+    return method==8?b.pipeThrough(new DecompressionStream("deflate-raw")):b};
+   list.push({name,stream,blob:async()=>new Response(await stream()).blob()})}
   return list}
  const KNOWN=/\.(csv|fit|tcx|gpx)(\.gz)?$/i;
  async function read(name,blob,out){let n=name.toLowerCase();if(n.endsWith(".gz")){blob=await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).blob();n=n.slice(0,-3)}
   if(n.endsWith(".fit"))fromFit(await blob.arrayBuffer(),out);else if(n.endsWith(".csv"))fromCsv(await blob.text(),out);else if(n.endsWith(".tcx"))fromTcx(await blob.text(),out);else if(n.endsWith(".gpx"))fromGpx(await blob.text(),out)}
- async function readFiles(files){const out={acts:[],plan:[],failed:0};
+ async function readFiles(files,progress){const out={acts:[],plan:[],failed:0};
   for(const f of files){try{
-    if(/\.zip$/i.test(f.name)){const list=await unzip(f),main=list.filter(e=>/(^|\/)activities\.csv$/i.test(e.name));
-     for(const e of main.length?main:list.filter(e=>KNOWN.test(e.name))){try{await read(e.name,await e.blob(),out)}catch(x){out.failed++}}}
+    if(/\.xml$/i.test(f.name))await fromApple(f.stream(),out,progress);
+    else if(/\.zip$/i.test(f.name)){const list=await unzip(f),main=list.filter(e=>/(^|\/)activities\.csv$/i.test(e.name));
+     /* na exportação da Saúde os outros ficheiros (percursos, ECG) não são treinos */
+     if(list.some(e=>/apple_health_export|export_cda/i.test(e.name))){for(const e of list.filter(e=>/\.xml$/i.test(e.name)&&!/cda/i.test(e.name)))await fromApple(await e.stream(),out,progress)}
+     else for(const e of main.length?main:list.filter(e=>KNOWN.test(e.name))){try{await read(e.name,await e.blob(),out)}catch(x){out.failed++}}}
     else if(KNOWN.test(f.name))await read(f.name,f,out);else out.failed++}catch(x){out.failed++}}
   return out}
 
  /* ecrã */
- const sec=el("section"),msg=el("p",null,"mut"),result=el("div"),del=el("div"),input=el("input"),label=el("label","Escolhe o ficheiro (CSV, ZIP, FIT, TCX ou GPX)");
- input.type="file";input.multiple=true;input.accept=".csv,.zip,.fit,.tcx,.gpx,.gz";input.id="impfile";label.append(input);msg.setAttribute("role","status");
+ const sec=el("section"),msg=el("p",null,"mut"),result=el("div"),del=el("div"),input=el("input"),label=el("label","Escolhe o ficheiro (CSV, ZIP, FIT, TCX, GPX ou XML)");
+ input.type="file";input.multiple=true;input.accept=".csv,.zip,.fit,.tcx,.gpx,.gz,.xml";input.id="impfile";label.append(input);msg.setAttribute("role","status");
  sec.append(el("h2","Outras plataformas"),el("p","Traz os treinos de outras apps através dos ficheiros que elas exportam. É gratuito e não duplica o que o Garmin já trouxe.","mut"),label,msg,result,del);
  const GOOD="#3ecf8e",PAID="#f5c542";
  const platform=(name,tag,color,steps)=>{const d=el("details"),s=el("summary"),t=el("span"," · "+tag);t.style.color=color;s.append(el("b",name),t);d.append(s,...steps.map(x=>el("p",x,"mut")));d.style.cssText="border-top:1px solid var(--line);padding:8px 0";sec.append(d)};
  platform("Garmin","ligação automática, grátis",GOOD,["Guarda a tua chave em Mais → Ligação ao Garmin. A chave é pessoal: só o próprio a pode usar."]);
+ platform("Apple Watch","ficheiro grátis",GOOD,["No iPhone: app Saúde → a tua fotografia (canto superior) → Exportar todos os dados de saúde → Guardar em Ficheiros. Depois escolhe aqui o ZIP. Pode demorar uns minutos.",
+  "O ficheiro tem todos os teus dados de saúde, mas é lido só no telemóvel: para a app vai apenas o resumo de cada treino.",
+  "A sincronização automática ainda não existe: a Apple não a permite diretamente a uma página web."]);
  platform("Strava","ficheiro grátis · ligação direta paga",PAID,["A ligação direta exige subscrição paga do Strava e, mesmo pagando, as regras só deixam guardar os dados 7 dias. Não dá para ver evolução, por isso não a fiz.",
   "Grátis: no site do Strava, Definições → A minha conta → Descarregar ou eliminar a conta → Começar → Pedir arquivo. Só pedes o arquivo: não elimines a conta. Chega um ZIP por email; escolhe-o aqui."]);
  platform("TrainingPeaks","só por ficheiro",PAID,["Não há ligação direta para uso pessoal, mesmo com conta Premium.",
@@ -113,7 +139,7 @@
  const rowsFor=async()=>await all("activities");
  function summary(l){const by={};for(const a of l)by[a.sport]=(by[a.sport]||0)+1;return Object.entries(by).map(([s,n])=>(NAMES[s]||s)+" "+n).join(", ")}
  input.onchange=async()=>{if(!ready||!input.files.length)return;result.textContent="";msg.textContent="A ler…";input.disabled=true;
-  try{const got=await readFiles([...input.files]),have=await rowsFor(),ids=new Set(have.map(a=>String(a.id)));
+  try{const got=await readFiles([...input.files],t=>msg.textContent=t),have=await rowsFor(),ids=new Set(have.map(a=>String(a.id)));
    const fresh=dedupe(have.concat(got.acts.filter((a,i)=>!ids.has(a.id)&&got.acts.findIndex(b=>b.id==a.id)==i))).filter(a=>String(a.id).startsWith("imp:")&&!ids.has(String(a.id)));
    /* do plano só interessam os últimos 7 dias e o que ainda vem aí */
    const from=iso(new Date(Date.now()-7*DAY)),planned=got.plan.filter(x=>x.date>=from&&x.minutes>0&&!plan.some(p=>p.date==x.date&&p.sport==x.sport&&Math.abs(p.min-x.minutes)<=5));
