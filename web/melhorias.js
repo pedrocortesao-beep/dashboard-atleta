@@ -2,7 +2,8 @@
    Cada um vê as suas sugestões; o administrador vê todas e marca as feitas. */
 (function(){
  /* acrescentar uma linha no topo em cada publicação com novidades visíveis */
- const NEWS=[["02/01/2027","Ecrã de melhorias. Já se pode criar conta; o email aparece no perfil."],
+ const NEWS=[["02/01/2027","O mês em curso aparece logo que há treinos, com opção de ver o anterior."],
+  ["02/01/2027","Ecrã de melhorias. Já se pode criar conta; o email aparece no perfil."],
   ["01/01/2027","Zonas de natação e bicicleta, balanço depois da prova e meteorologia da prova."],
   ["01/01/2027","Perfil arrumado e alertas corrigidos."],
   ["31/12/2026","Comparação com o mês e o ano anteriores; importação de outras plataformas."],
