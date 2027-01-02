@@ -2,6 +2,7 @@
 /* [título, separador, ordem, fechado] · separadores: inicio (Hoje), treino, prova, analise, mais.
    O que não estiver na lista vai para Análises. Cada informação aparece num só sítio. */
 const oMap=[
+ [/^Sugerir uma melhoria/,"melhorias",1],[/^Novidades/,"melhorias",2],
  [/^Escolhe uma palavra/,"inicio",0],[/^É a semana da prova/,"inicio",2],[/^Alertas$/,"inicio",2],[/^O teu painel/,"inicio",3],[/^Hoje: forte/,"inicio",4],[/^Treino de hoje/,"inicio",5],[/^Como te sentes/,"inicio",6,1],[/^Mês e ano em comparação/,"inicio",7],
  [/^Estado físico/,"inicio",8],[/^Carga de treino/,"inicio",9],[/^Onde foi/,"inicio",11],[/^Recuperação$/,"inicio",12],[/^Evolução em 6/,"inicio",14],
 
@@ -58,5 +59,5 @@ const oCell=v=>{let t=v==null?"":typeof v=="number"?String(v).replace(".",","):S
  x.onclick=()=>run(async()=>{const l=await all("activities"),cols=[["date","Data"],["sport","Modalidade"],["minutes","Minutos"],["km","Km"],["hr","FC média"],["max_hr","FC máxima"],["power","Potência"],["cadence","Cadência"],["note","Nota"]];
   oSave("treinos-"+iso(today())+".csv","\ufeff"+[cols.map(c=>oCell(c[1])),...l.map(a=>cols.map(([k])=>oCell(k=="sport"?NAMES[a[k]]||a[k]:a[k]!=null&&["minutes","km","power","cadence"].includes(k)?+a[k]:a[k])))].map(r=>r.join(";")).join("\r\n"),"text/csv;charset=utf-8")});
  j.onclick=()=>run(async()=>{const out={criado:new Date().toISOString()};for(const t of["activities","daily","plan"])out[t]=await all(t);
-  for(const t of["races","results","settings","athlete","checkin"]){const r=await sb.from(t).select("*").eq("user_id",uid);if(r.error)throw r.error;out[t]=r.data}
+  for(const t of["races","results","settings","athlete","checkin","ideas"]){const r=await sb.from(t).select("*").eq("user_id",uid);if(r.error)throw r.error;out[t]=r.data}
   oSave("dashboard-atleta-"+iso(today())+".json",JSON.stringify(out,null,1),"application/json")})})();

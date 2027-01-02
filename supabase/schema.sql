@@ -94,3 +94,31 @@ create trigger keep_account_email before update of email, email_change on auth.u
  when ((old.email is not null and new.email is distinct from old.email)
   or (coalesce(new.email_change,'') <> '' and new.email_change is distinct from old.email_change))
  execute function keep_account_email();
+
+-- Sugestões de melhoria. Cada um vê as suas; o administrador (a primeira conta criada) vê todas e marca as feitas.
+create table if not exists admins(user_id uuid primary key references auth.users on delete cascade);
+alter table admins enable row level security;
+revoke all on admins from anon, authenticated;
+insert into admins(user_id) select id from auth.users where not exists(select 1 from admins) order by created_at limit 1;
+create or replace function is_admin() returns boolean language sql security definer set search_path = public stable as $$
+ select exists(select 1 from admins where user_id = auth.uid()) $$;
+revoke execute on function is_admin() from public, anon;
+grant execute on function is_admin() to authenticated;
+
+create table if not exists ideas(id bigint generated always as identity primary key,
+ user_id uuid not null default auth.uid() references auth.users on delete cascade,
+ body text not null check (char_length(body) between 1 and 1000),
+ done boolean not null default false, created_at timestamptz not null default now());
+alter table ideas enable row level security;
+revoke all on ideas from anon, authenticated;
+grant select, insert, delete on ideas to authenticated;
+grant update (done) on ideas to authenticated;
+grant select, insert, update, delete on ideas to service_role;
+drop policy if exists ideas_read on ideas;
+create policy ideas_read on ideas for select to authenticated using (user_id = auth.uid() or is_admin());
+drop policy if exists ideas_add on ideas;
+create policy ideas_add on ideas for insert to authenticated with check (user_id = auth.uid() and not done);
+drop policy if exists ideas_mark on ideas;
+create policy ideas_mark on ideas for update to authenticated using (is_admin()) with check (is_admin());
+drop policy if exists ideas_remove on ideas;
+create policy ideas_remove on ideas for delete to authenticated using (user_id = auth.uid() or is_admin());
