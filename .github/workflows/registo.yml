@@ -1,0 +1,33 @@
+name: Registo de utilizadores
+# Só corre quando alguém manda (Actions > Registo de utilizadores > Run workflow).
+#   sem-confirmacao  quem se regista entra logo; não saem emails para endereços novos.
+#   gmail            confirmação e recuperação de palavra-passe enviadas por um Gmail.
+# Para o modo gmail, criar antes em Settings > Secrets and variables > Actions:
+#   SMTP_USER  o endereço Gmail
+#   SMTP_PASS  uma palavra-passe de aplicação dessa conta (nunca a palavra-passe normal)
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: Como se registam os novos utilizadores
+        type: choice
+        options: [sem-confirmacao, gmail]
+        default: sem-confirmacao
+permissions:
+  contents: read
+concurrency:
+  group: supabase
+jobs:
+  registo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configurar o registo
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MODO: ${{ inputs.modo }}
+          APP: https://pedrocortesao-beep.github.io/dashboard-atleta/
+        run: python3 .github/registo.py

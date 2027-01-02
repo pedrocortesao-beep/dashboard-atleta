@@ -42,7 +42,7 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px
 <section><h2>Ligação ao Garmin</h2><p class="mut" id="gst">A verificar…</p>
 <form id="gf"><label>A tua chave (Garmin Connect → Definições → Personal API Key)<input type="password" id="gk" autocomplete="off" required></label><p class="row"><button>Guardar chave</button><button type="button" id="gdel">Remover chave</button></p></form>
 <p class="mut">A chave só permite leitura e não volta a ser mostrada aqui. O administrador deste dashboard tem acesso técnico à base de dados.</p></section>
-<section><h2>Limiares e zonas</h2><div class="grid"><label>FC no limiar, corrida<input type="number" id="lthr"></label><label>Ritmo no limiar, corrida (min:s por km)<input id="tpace" placeholder="ex.: 4:53" autocomplete="off"></label><label>Ritmo crítico, natação (min:s por 100 m)<input id="css" placeholder="ex.: 1:45" autocomplete="off"></label><label>FTP, bicicleta (W)<input type="number" id="ftp"></label><label>FC no limiar, bicicleta<input type="number" id="lthrb"></label><label>FC máxima (se a souberes)<input type="number" id="hrmax" placeholder="estimada"></label><label>Idade<input type="number" id="age" value="40"></label></div><p class="mut" id="zmsg" role="status"></p>
+<section><h2>Limiares e zonas</h2><div class="grid"><label>FC no limiar, corrida<input type="number" id="lthr"></label><label>Ritmo no limiar, corrida (min:s por km)<input id="tpace" placeholder="ex.: 4:53" autocomplete="off"></label><label>Ritmo crítico, natação (min:s por 100 m)<input id="css" placeholder="ex.: 1:45" autocomplete="off"></label><label>FTP, bicicleta (W)<input type="number" id="ftp"></label><label>FC no limiar, bicicleta<input type="number" id="lthrb"></label><label>FC máxima (se a souberes)<input type="number" id="hrmax" placeholder="estimada"></label><label>Idade<input type="number" id="age" placeholder="ex.: 35"></label></div><p class="mut" id="zmsg" role="status"></p>
 <p class="mut" id="zones"></p><div id="zsport"></div><p class="mut">As avaliações são regras simples de treino, não substituem um treinador nem um exame médico-desportivo.</p><p id="outp"><button id="out">Sair</button></p></section></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -57,7 +57,7 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px
 <script src="provas.js"></script>
 <script>
 const $=id=>document.getElementById(id),DAY=864e5,NAMES={swim:"Natação",bike:"Ciclismo",run:"Corrida",strength:"Força",other:"Outro"},S=["swim","bike","run"];
-let acts=[],choices={},extra=[],profile={age:40,hrmax:""},demo=false,db=null,base="",ready=false;
+let acts=[],choices={},extra=[],profile={age:"",hrmax:""},demo=false,db=null,base="",ready=false;
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const day=s=>new Date(s+"T12:00:00"),today=()=>day(iso(new Date())),age=a=>Math.round((today()-day(a.date))/DAY);
 const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
@@ -65,7 +65,7 @@ const sum=(a,f)=>a.reduce((t,x)=>t+(f(x)||0),0),dur=m=>m>=60?Math.floor(m/60)+"h
 const hrMax=()=>+profile.hrmax||Math.round(208-.7*(+profile.age||40));
 function load(a){if(a.tss)return a.tss;const i=a.hr?Math.min(1.1,a.hr/(+profile.lthr||hrMax()*.87)):.7;return a.min/60*i*i*100}
 /* dados */
-let plan=[],daily=[],uid=null;
+let plan=[],daily=[],uid=null,umail="";
 /* um zero no sono, na FC em repouso ou na VRC é falta de medição (relógio fora do pulso) */
 const dClean=x=>{for(const k of["sleep_h","rhr","hrv"])if(x[k]!=null&&!(+x[k]>0))x[k]=null;return x};
 const RECOVERY=location.hash.includes("type=recovery"); /* antes de o cliente limpar o endereço */
@@ -86,11 +86,11 @@ async function load_(){const from=iso(new Date(Date.now()-200*DAY));
  const base=new Set(BASE.map(x=>x[0]));extra=r.filter(x=>!base.has(x.id)).map(x=>[x.id,x.date,x.name,x.info||""]);
  choices=Object.fromEntries(r.filter(x=>x.choice).map(x=>[x.id,x.choice]));
  /* 165 e 300 juntos eram o valor automático da base de dados, não são do atleta */
- if(s[0]){const auto=s[0].lthr==165&&s[0].tpace==300&&!s[0].hrmax;profile={age:s[0].age||40,hrmax:s[0].hrmax||"",lthr:auto?"":s[0].lthr||"",tpace:auto?"":s[0].tpace||"",css:s[0].css||"",ftp:s[0].ftp||"",lthrb:s[0].lthr_bike||""}}
+ if(s[0]){const auto=s[0].lthr==165&&s[0].tpace==300&&!s[0].hrmax;profile={age:s[0].age||"",hrmax:s[0].hrmax||"",lthr:auto?"":s[0].lthr||"",tpace:auto?"":s[0].tpace||"",css:s[0].css||"",ftp:s[0].ftp||"",lthrb:s[0].lthr_bike||""}}
  $("age").value=profile.age;$("hrmax").value=profile.hrmax;$("lthr").value=profile.lthr||"";$("tpace").value=profile.tpace?fp(+profile.tpace):"";$("css").value=profile.css?fp(+profile.css):"";$("ftp").value=profile.ftp||"";$("lthrb").value=profile.lthrb||"";
  const last=acts.length?day(acts[acts.length-1].date).toLocaleDateString("pt-PT"):"–";$("status").textContent="Último treino sincronizado: "+last;ready=true;render()}
-async function session(s){uid=s&&s.user.id;$("login").hidden=!!uid;$("app").hidden=!uid;if(!uid){$("status").textContent="Inicia sessão para veres os teus dados.";return}garmin();try{await load_()}catch(e){fail()}}
-function saveState(){sb.from("settings").upsert({user_id:uid,age:+profile.age||40,hrmax:+profile.hrmax||null,lthr:+profile.lthr||null,tpace:+profile.tpace||null}).then(ok).catch(fail);
+async function session(s){uid=s&&s.user.id;umail=(s&&s.user.email)||"";$("login").hidden=!!uid;$("app").hidden=!uid;if(!uid){$("status").textContent="Inicia sessão para veres os teus dados.";return}garmin();try{await load_()}catch(e){fail()}}
+function saveState(){sb.from("settings").upsert({user_id:uid,age:+profile.age||null,hrmax:+profile.hrmax||null,lthr:+profile.lthr||null,tpace:+profile.tpace||null}).then(ok).catch(fail);
  /* à parte: numa base de dados ainda sem estas colunas, o resto grava-se na mesma */
  sb.from("settings").upsert({user_id:uid,css:+profile.css||null,ftp:+profile.ftp||null,lthr_bike:+profile.lthrb||null}).then(r=>{$("zmsg").textContent=r.error?"Natação e bicicleta ainda não ficaram guardadas. Tenta daqui a uns minutos.":""})}
 function saveRace(r){sb.from("races").upsert({user_id:uid,id:r[0],date:r[1],name:r[2],info:r[3],choice:choices[r[0]]||null},{onConflict:"user_id,id"}).then(ok).catch(fail)}
@@ -118,7 +118,7 @@ function nextW(){const box=$("next");box.textContent="";const d=done();const up=
  if(al){t="Descanso ou 30 min muito leves de natação (técnica)";w="Há um alerta no separador Hoje: "+al[0]+"."}
  else if(!recent){t="Regresso: 30–40 min fáceis de "+NAMES[low].toLowerCase();w="Há 2 semanas sem treinos registados."}
  else if(left!=null&&left<=7){t="Afinação: 30 min fáceis com 4 × 1 min a ritmo de prova";w=race[2]+" é daqui a "+left+" dias."}
- else if(q>1.3||rest==0){t="Descanso ou 30 min muito leves de natação (técnica)";w=rest==0?"Não tiveste nenhum dia de descanso nos últimos 7. Aos "+profile.age+" anos a recuperação conta.":"Os últimos 7 dias pesaram bem mais do que o habitual."}
+ else if(q>1.3||rest==0){t="Descanso ou 30 min muito leves de natação (técnica)";w=rest==0?"Não tiveste nenhum dia de descanso nos últimos 7. "+(profile.age?"Aos "+profile.age+" anos a":"A")+" recuperação conta.":"Os últimos 7 dias pesaram bem mais do que o habitual."}
  else{t={swim:"Natação 45 min: aquecimento, 10 × 100 m "+(+profile.css?"a "+swimRange(3):"moderado")+" (20 s pausa), retorno à calma",bike:"Ciclismo 75 min em zona 2 ("+(bikeHint(2)||z2)+")",run:"Corrida 45 min em zona 2 ("+z2+") com 4 retas no fim"}[low];w=NAMES[low]+" foi a modalidade com menos tempo nos últimos 7 dias."}
  box.append(el("div",t,"big"),el("p",w,"mut"));if(!d.some(a=>a.sport=="strength"&&age(a)<14))box.append(el("p","Junta 2 sessões curtas de força por semana: não há nenhuma registada há 2 semanas.","mut"));
 }

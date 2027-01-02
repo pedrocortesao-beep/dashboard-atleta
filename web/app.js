@@ -4,6 +4,7 @@ let pAth=null,pAll=null,pFor="",pSrc=null;
 /* porque é que o registo ou o email falharam */
 function authWhy(e){const t=(e.code||"")+" "+(e.message||"");
  if(/email_address_not_authorized|not authorized/i.test(t))return "O envio de emails ainda não está configurado para endereços novos. Avisa o administrador.";
+ if(/already.?(registered|exists)/i.test(t))return "Esse email já tem conta. Usa Entrar.";
  if(/rate.?limit/i.test(t))return "Foram enviados demasiados emails. Tenta daqui a uma hora.";
  if(/signup_disabled|signups? (are )?(not allowed|disabled)/i.test(t))return "O registo está fechado. Pede ao administrador que te crie a conta.";
  if(/weak_password/i.test(t))return "Palavra-passe demasiado fraca. Usa uma mais comprida, com letras e números.";
@@ -41,6 +42,7 @@ function pLoad(){if(pFor===uid&&pSrc===acts)return;pFor=uid;pSrc=acts;const who=
 function pAthlete(box){const s=xSec(box,"O atleta");if(!pAth){s.append(el("p","A carregar…","mut"));return}
  const {g,m}=pAth,name=m.name||g.full_name,weight=+m.weight||+g.weight_kg,grid=el("div",null,"kpis");
  s.append(el("div",name||"Sem nome","big"));
+ if(umail)s.append(el("p",umail+" · email da conta, não se altera","mut"));
  const tile=(v,l,note)=>grid.append(xTile(v,l,note));
  const yr=today().getFullYear(),ag=wAge(yr);if(ag&&ag.age>=20){const lo=ag.age-ag.age%5;tile(lo+"-"+(lo+4),"escalão "+yr,ag.est?"pela idade do perfil":ag.age+" anos a 31/12")}
  tile(g.birth_date?profile.age+" anos":(profile.age||"–")+" anos","idade",g.birth_date?"do Garmin":"do perfil");

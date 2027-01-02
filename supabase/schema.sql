@@ -83,3 +83,14 @@ language sql security definer set search_path = public stable as $$
 
 revoke execute on function set_garmin_key(text), garmin_status() from public, anon;
 grant execute on function set_garmin_key(text), garmin_status() to authenticated;
+
+-- O email identifica a conta e não se altera (a página não o permite; isto impede-o também pela API).
+create or replace function keep_account_email() returns trigger language plpgsql set search_path = public as $$
+begin
+ raise exception 'O email da conta não pode ser alterado';
+end $$;
+drop trigger if exists keep_account_email on auth.users;
+create trigger keep_account_email before update of email, email_change on auth.users for each row
+ when ((old.email is not null and new.email is distinct from old.email)
+  or (coalesce(new.email_change,'') <> '' and new.email_change is distinct from old.email_change))
+ execute function keep_account_email();
